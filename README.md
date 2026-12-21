@@ -24,6 +24,8 @@
   <br>
 </div>
 
+> **Created by [Sajjad Mosaheb](https://github.com/sajjadmosaheb)** — OpenCode enthusiast and AI tooling explorer.
+
 ---
 
 **opencode-boost** automatically upgrades your [OpenCode](https://opencode.ai) V2 installation with the best of what the AI coding agent ecosystem has to offer. It blends proven patterns from:

@@ -43,7 +43,7 @@ param(
 
 # Detect script directory
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Patcher = Join-Path $ScriptDir "patcher" "patcher.mjs"
+$Patcher = Join-Path (Join-Path $ScriptDir "patcher") "patcher.mjs"
 
 # Find Node.js or Bun
 function Find-Runner {

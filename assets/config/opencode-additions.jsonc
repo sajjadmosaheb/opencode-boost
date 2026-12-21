@@ -1,0 +1,51 @@
+// Config additions merged by the patcher into the global OpenCode config (opencode.jsonc).
+// Do NOT paste API keys here — provider config is machine-specific and holds secrets.
+//
+// Platform paths:
+//   Linux/macOS: ~/.config/opencode/opencode.jsonc
+//   Windows:     %APPDATA%/opencode/opencode.jsonc  (via XDG_CONFIG_HOME or manually specified)
+//
+// Sources synthesized from:
+//   - Antigravity language_server agy_tool_safety: 24 read-only shell allowlist entries
+//   - OpenCode V2 best practices: experimental.todo, plugin system
+//   - Claude Code permissions model: safe shell patterns
+//   - Community consensus (addyosmani, awesome-opencode, skill collections)
+{
+  "experimental": {
+    "todo": true
+  },
+  "permissions": [
+    { "action": "shell", "resource": "git status*", "effect": "allow" },
+    { "action": "shell", "resource": "git log*", "effect": "allow" },
+    { "action": "shell", "resource": "git diff*", "effect": "allow" },
+    { "action": "shell", "resource": "git show*", "effect": "allow" },
+    { "action": "shell", "resource": "ls *", "effect": "allow" },
+    { "action": "shell", "resource": "pwd", "effect": "allow" },
+    { "action": "shell", "resource": "cat *", "effect": "allow" },
+    { "action": "shell", "resource": "grep *", "effect": "allow" },
+    { "action": "shell", "resource": "head *", "effect": "allow" },
+    { "action": "shell", "resource": "tail *", "effect": "allow" },
+    { "action": "shell", "resource": "wc *", "effect": "allow" },
+    { "action": "shell", "resource": "diff *", "effect": "allow" },
+    { "action": "shell", "resource": "jq *", "effect": "allow" },
+    { "action": "shell", "resource": "stat *", "effect": "allow" },
+    { "action": "shell", "resource": "ps *", "effect": "allow" },
+    { "action": "shell", "resource": "df *", "effect": "allow" },
+    { "action": "shell", "resource": "du *", "effect": "allow" },
+    { "action": "shell", "resource": "uname *", "effect": "allow" },
+    { "action": "shell", "resource": "whoami", "effect": "allow" },
+    { "action": "shell", "resource": "hostname", "effect": "allow" },
+    { "action": "shell", "resource": "date", "effect": "allow" },
+    { "action": "shell", "resource": "which *", "effect": "allow" },
+    { "action": "shell", "resource": "git branch*", "effect": "allow" },
+    { "action": "shell", "resource": "git rev-parse*", "effect": "allow" }
+  ],
+  "plugins": [
+    {
+      "package": "opencode-pty/v2",
+      "options": {
+        "autostart": false
+      }
+    }
+  ]
+}

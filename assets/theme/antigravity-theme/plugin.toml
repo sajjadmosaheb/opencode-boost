@@ -1,0 +1,5 @@
+id = "antigravity-theme"
+name = "Antigravity Theme"
+version = "1.0.0"
+contract = "1.15"
+description = "Near-black blue-gray theme that mimics the Google Antigravity app (dark + light)"

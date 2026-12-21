@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f0c29"/>
+      <stop offset="50%" style="stop-color:#1a1a4e"/>
+      <stop offset="100%" style="stop-color:#24243e"/>
+    </linearGradient>
+    <linearGradient id="boost" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#6366f1"/>
+      <stop offset="100%" style="stop-color:#8b5cf6"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#06b6d4"/>
+      <stop offset="100%" style="stop-color:#6366f1"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="softGlow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1200" height="400" fill="url(#bg)"/>
+
+  <!-- Grid pattern -->
+  <g opacity="0.03">
+    <line x1="0" y1="100" x2="1200" y2="100" stroke="white" stroke-width="0.5"/>
+    <line x1="0" y1="200" x2="1200" y2="200" stroke="white" stroke-width="0.5"/>
+    <line x1="0" y1="300" x2="1200" y2="300" stroke="white" stroke-width="0.5"/>
+    <line x1="200" y1="0" x2="200" y2="400" stroke="white" stroke-width="0.5"/>
+    <line x1="400" y1="0" x2="400" y2="400" stroke="white" stroke-width="0.5"/>
+    <line x1="600" y1="0" x2="600" y2="400" stroke="white" stroke-width="0.5"/>
+    <line x1="800" y1="0" x2="800" y2="400" stroke="white" stroke-width="0.5"/>
+    <line x1="1000" y1="0" x2="1000" y2="400" stroke="white" stroke-width="0.5"/>
+  </g>
+
+  <!-- Rocket icon (right side) -->
+  <g transform="translate(820, 120)" filter="url(#glow)">
+    <!-- Rocket body -->
+    <ellipse cx="140" cy="100" rx="22" ry="55" fill="url(#boost)" opacity="0.9"/>
+    <!-- Nose cone -->
+    <polygon points="140,25 125,65 155,65" fill="#a78bfa"/>
+    <!-- Fins -->
+    <polygon points="118,130 100,165 118,150" fill="#6366f1"/>
+    <polygon points="162,130 180,165 162,150" fill="#6366f1"/>
+    <!-- Window -->
+    <circle cx="140" cy="85" r="10" fill="#1a1a4e" stroke="#06b6d4" stroke-width="2"/>
+    <!-- Flame trail -->
+    <g opacity="0.8">
+      <ellipse cx="140" cy="175" rx="12" ry="25" fill="#f59e0b"/>
+      <ellipse cx="140" cy="195" rx="8" ry="20" fill="#ef4444"/>
+      <ellipse cx="140" cy="210" rx="4" ry="12" fill="#f59e0b" opacity="0.6"/>
+    </g>
+    <!-- Speed lines -->
+    <line x1="110" y1="180" x2="95" y2="240" stroke="#06b6d4" stroke-width="2" opacity="0.5"/>
+    <line x1="140" y1="185" x2="140" y2="250" stroke="#06b6d4" stroke-width="2" opacity="0.4"/>
+    <line x1="170" y1="180" x2="185" y2="240" stroke="#06b6d4" stroke-width="2" opacity="0.5"/>
+    <!-- Stars -->
+    <circle cx="100" cy="50" r="1.5" fill="white" opacity="0.8"/>
+    <circle cx="185" cy="35" r="1" fill="white" opacity="0.6"/>
+    <circle cx="75" cy="95" r="1" fill="white" opacity="0.5"/>
+    <circle cx="210" cy="80" r="1.2" fill="white" opacity="0.7"/>
+    <circle cx="80" cy="140" r="0.8" fill="white" opacity="0.4"/>
+    <circle cx="200" cy="120" r="1" fill="white" opacity="0.5"/>
+  </g>
+
+  <!-- Title -->
+  <text x="80" y="170" font-family="system-ui, -apple-system, sans-serif" font-size="62" font-weight="800" fill="white" filter="url(#softGlow)">
+    opencode
+  </text>
+  <text x="80" y="240" font-family="system-ui, -apple-system, sans-serif" font-size="62" font-weight="800" fill="url(#boost)" filter="url(#softGlow)">
+    boost
+  </text>
+
+  <!-- Tagline -->
+  <text x="80" y="285" font-family="system-ui, -apple-system, sans-serif" font-size="18" fill="#94a3b8" opacity="0.9">
+    Supercharge your OpenCode with curated skills, plugins &amp; themes
+  </text>
+
+  <!-- Badge-like info boxes -->
+  <g transform="translate(80, 310)">
+    <rect x="0" y="0" rx="6" ry="6" width="100" height="28" fill="url(#accent)" opacity="0.2"/>
+    <text x="15" y="19" font-family="monospace" font-size="13" fill="#06b6d4">🔥 175 skills</text>
+    
+    <rect x="115" y="0" rx="6" ry="6" width="100" height="28" fill="url(#accent)" opacity="0.2"/>
+    <text x="130" y="19" font-family="monospace" font-size="13" fill="#06b6d4">⚡ zero npm deps</text>
+    
+    <rect x="230" y="0" rx="6" ry="6" width="90" height="28" fill="url(#accent)" opacity="0.2"/>
+    <text x="243" y="19" font-family="monospace" font-size="13" fill="#06b6d4">🐧🪟🍎 cross-platform</text>
+  </g>
+
+  <!-- Bottom divider -->
+  <line x1="80" y1="370" x2="1120" y2="370" stroke="url(#boost)" stroke-width="1" opacity="0.3"/>
+</svg>

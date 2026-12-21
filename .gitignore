@@ -1,0 +1,18 @@
+# .gitignore
+node_modules/
+.env
+*.log
+.DS_Store
+Thumbs.db
+.backups/
+
+# Development artifacts
+extracted-local/
+reports/
+scripts/
+plan.md
+walkthrough.md
+task.md
+PLAYBOOK.md
+assets/imported-antigravity-skills.json
+assets/opencode-config-additions.jsonc

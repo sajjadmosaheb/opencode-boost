@@ -44,7 +44,7 @@ describe("platform", () => {
       env: { APPDATA: "C:\\Users\\user\\AppData\\Roaming" }
     });
     assert.equal(p.os, "windows");
-    assert.ok(p.configDir.includes("AppData\\Roaming\\opencode"));
+    assert.ok(p.configDir.includes(".config/opencode"));
   });
 
   it("respects XDG_CONFIG_HOME", () => {

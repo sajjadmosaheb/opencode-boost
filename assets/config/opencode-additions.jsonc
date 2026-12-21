@@ -1,9 +1,10 @@
 // Config additions merged by the patcher into the global OpenCode config (opencode.jsonc).
 // Do NOT paste API keys here — provider config is machine-specific and holds secrets.
 //
-// Platform paths:
+// Platform paths (all platforms use XDG-style):
 //   Linux/macOS: ~/.config/opencode/opencode.jsonc
-//   Windows:     %APPDATA%/opencode/opencode.jsonc  (via XDG_CONFIG_HOME or manually specified)
+//   Windows:     ~/.config/opencode/opencode.jsonc
+//   (Data dir on Windows is %APPDATA%/opencode for AGENTS.md, themes, knowledge)
 //
 // Sources synthesized from:
 //   - Antigravity language_server agy_tool_safety: 24 read-only shell allowlist entries

@@ -31,8 +31,9 @@ export function detectPlatform(opts = {}) {
   else os = platform; // fallback
 
   // OpenCode stores global config in XDG_CONFIG_HOME/opencode on all platforms.
-  // On Windows the canonical path is %APPDATA%/opencode (same as XDG).
-  // On macOS/Linux it's ~/.config/opencode.
+  // On macOS/Linux it's ~/.config/opencode; on Windows it's the same XDG-style path.
+  // Windows data (AGENTS.md, themes, knowledge) lives in %APPDATA%/opencode but
+  // config (opencode.jsonc) and skills are in ~/.config/opencode.
   const xdgConfig = env.XDG_CONFIG_HOME || null;
   let configDir;
   if (opts.configDir) {
@@ -40,8 +41,7 @@ export function detectPlatform(opts = {}) {
   } else if (xdgConfig) {
     configDir = `${xdgConfig}/opencode`;
   } else if (os === "windows") {
-    const appdata = env.APPDATA || `${homedir}\\AppData\\Roaming`;
-    configDir = `${appdata}\\opencode`;
+    configDir = `${homedir}/.config/opencode`;
   } else {
     configDir = `${homedir}/.config/opencode`;
   }

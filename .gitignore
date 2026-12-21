@@ -6,6 +6,11 @@ node_modules/
 Thumbs.db
 .backups/
 
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
 # Development artifacts
 extracted-local/
 reports/

@@ -1,0 +1,5 @@
+# Mark curated upstream skill packs as vendored for accurate GitHub language stats
+assets/skills/** linguist-vendored
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

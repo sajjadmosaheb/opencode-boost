@@ -34,10 +34,9 @@ export function stripJsonc(text) {
       continue;
     }
 
-    // String literal — copy verbatim
-    if (ch === '"' || ch === "'") {
-      const quote = ch;
-      result += quote;
+    // String literal — copy verbatim (JSON strings use double quotes only)
+    if (ch === '"') {
+      result += '"';
       i++;
       while (i < len) {
         const c = text[i];
@@ -47,17 +46,17 @@ export function stripJsonc(text) {
           if (i < len) { result += text[i]; i++; }
           continue;
         }
-        if (c === quote) { i++; break; }
+        if (c === '"') { i++; break; }
         i++;
       }
       continue;
     }
 
-    // Skip trailing comma before } or ]
+    // Skip trailing comma before } or ] (even if separated by whitespace or comments)
     if (ch === ",") {
-      const after = skipWs(text, i + 1);
+      const after = skipWsAndComments(text, i + 1);
       if (after < len && (text[after] === "}" || text[after] === "]")) {
-        i = after;
+        i++;
         continue;
       }
     }
@@ -69,9 +68,27 @@ export function stripJsonc(text) {
   return result;
 }
 
-function skipWs(text, pos) {
-  while (pos < text.length && (text[pos] === " " || text[pos] === "\t" || text[pos] === "\n" || text[pos] === "\r")) {
-    pos++;
+function skipWsAndComments(text, pos) {
+  const len = text.length;
+  while (pos < len) {
+    const ch = text[pos];
+    const next = text[pos + 1];
+    if (ch === " " || ch === "\t" || ch === "\n" || ch === "\r") {
+      pos++;
+      continue;
+    }
+    if (ch === "/" && next === "/") {
+      pos += 2;
+      while (pos < len && text[pos] !== "\n") pos++;
+      continue;
+    }
+    if (ch === "/" && next === "*") {
+      pos += 2;
+      while (pos < len && !(text[pos] === "*" && text[pos + 1] === "/")) pos++;
+      pos += 2;
+      continue;
+    }
+    break;
   }
   return pos;
 }
@@ -111,6 +128,8 @@ export function mergeJsonc(existingJsonc, additions, opts = {}) {
   return writeJson(merged);
 }
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 /**
  * Deep-merge `source` into `target`, never overwriting keys in `protectedKeys` at the top level.
  * Arrays are concatenated with dedup for primitive values; objects are merged recursively.
@@ -119,6 +138,7 @@ function deepMerge(target, source, protectedKeys, path = "") {
   const result = { ...target };
 
   for (const key of Object.keys(source)) {
+    if (UNSAFE_KEYS.has(key)) continue;
     const fullPath = path ? `${path}.${key}` : key;
     if (protectedKeys.has(fullPath) && key in target) {
       // Keep existing — skip
@@ -136,13 +156,6 @@ function deepMerge(target, source, protectedKeys, path = "") {
     } else {
       // Source wins for scalar/primitives when target has value (but not protected)
       result[key] = structuredClone(sv);
-    }
-  }
-
-  // Also ensure any keys only in source are added
-  for (const key of Object.keys(source)) {
-    if (!(key in target)) {
-      result[key] = structuredClone(source[key]);
     }
   }
 

@@ -47,19 +47,23 @@ $Patcher = Join-Path (Join-Path $ScriptDir "patcher") "patcher.mjs"
 
 # Find Node.js or Bun
 function Find-Runner {
-  try {
-    $nodeVer = node -e "console.log(process.version.slice(1).split('.')[0])" 2>&1
-    if ($nodeVer -and [int]$nodeVer -ge 18) {
-      return "node"
-    }
-  } catch {}
+  if (Get-Command node -ErrorAction SilentlyContinue) {
+    try {
+      $nodeVer = & node -e "console.log(process.version.slice(1).split('.')[0])" 2>$null
+      if ($LASTEXITCODE -eq 0 -and $nodeVer -match '^\d+$' -and [int]$nodeVer -ge 18) {
+        return "node"
+      }
+    } catch {}
+  }
 
-  try {
-    $bunVer = bun --version 2>&1
-    if ($bunVer) {
-      return "bun"
-    }
-  } catch {}
+  if (Get-Command bun -ErrorAction SilentlyContinue) {
+    try {
+      $bunVer = & bun --version 2>$null
+      if ($LASTEXITCODE -eq 0 -and $bunVer) {
+        return "bun"
+      }
+    } catch {}
+  }
 
   return ""
 }

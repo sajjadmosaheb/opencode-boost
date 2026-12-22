@@ -43,20 +43,24 @@ export function setCliTheme(cliJsonPath, themeName, mode = "dark") {
   return changed;
 }
 
+const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 /**
  * Add a plugin to opencode.jsonc if not already present.
+ * Creates the config file if it does not yet exist.
  * @param {string} configJsonPath
  * @param {string|object} pluginEntry — plugin package string or {package, options} object
  * @returns {boolean} true if added
  */
 export function addPlugin(configJsonPath, pluginEntry) {
-  if (!existsSync(configJsonPath)) return false;
-
-  const raw = readFileSync(configJsonPath, "utf-8");
-  const config = parseJsonc(raw);
+  let config = {};
+  if (existsSync(configJsonPath)) {
+    const raw = readFileSync(configJsonPath, "utf-8");
+    config = parseJsonc(raw);
+  }
   const key = typeof pluginEntry === "string" ? pluginEntry : pluginEntry.package;
 
-  if (!config.plugins) {
+  if (!Array.isArray(config.plugins)) {
     config.plugins = [];
   }
 
@@ -70,13 +74,14 @@ export function addPlugin(configJsonPath, pluginEntry) {
   if (exists) return false;
 
   config.plugins.push(pluginEntry);
+  mkdirSync(dirname(configJsonPath), { recursive: true });
   writeFileSync(configJsonPath, writeJson(config), "utf-8");
   return true;
 }
 
 /**
  * Safe deep-merge of config additions into existing config.
- * Reads existing JSONC, parses, merges, writes back as clean JSON.
+ * Reads existing JSONC (or creates a new config if absent), parses, merges, writes back as clean JSON.
  *
  * Protected top-level keys are never overwritten (providers, model, $schema).
  *
@@ -86,13 +91,17 @@ export function addPlugin(configJsonPath, pluginEntry) {
  * @returns {boolean} true if changed
  */
 export function mergeConfigAdditions(configPath, additions, protectedKeys = ["providers", "model", "$schema"]) {
-  if (!existsSync(configPath)) return false;
+  let existing = {};
+  let fileExisted = false;
+  if (existsSync(configPath)) {
+    fileExisted = true;
+    const raw = readFileSync(configPath, "utf-8");
+    existing = parseJsonc(raw);
+  }
 
-  const raw = readFileSync(configPath, "utf-8");
-  const existing = parseJsonc(raw);
-
-  let changed = false;
+  let changed = !fileExisted;
   for (const [key, value] of Object.entries(additions)) {
+    if (UNSAFE_KEYS.has(key)) continue;
     if (protectedKeys.includes(key) && key in existing) continue;
 
     if (!(key in existing)) {
@@ -111,10 +120,10 @@ export function mergeConfigAdditions(configPath, additions, protectedKeys = ["pr
       }
     } else if (key === "plugins" && Array.isArray(existing.plugins) && Array.isArray(value)) {
       for (const plugin of value) {
-        const key = typeof plugin === "string" ? plugin : plugin.package;
+        const pluginKey = typeof plugin === "string" ? plugin : plugin.package;
         const exists = existing.plugins.some(p => {
-          if (typeof p === "string") return p === key;
-          if (p && typeof p === "object") return p.package === key;
+          if (typeof p === "string") return p === pluginKey;
+          if (p && typeof p === "object") return p.package === pluginKey;
           return false;
         });
         if (!exists) {
@@ -125,6 +134,7 @@ export function mergeConfigAdditions(configPath, additions, protectedKeys = ["pr
     } else if (typeof value === "object" && value !== null && !Array.isArray(value) && typeof existing[key] === "object" && existing[key] !== null) {
       // Recursively merge sub-objects — update existing sub-keys, add missing ones
       for (const [sk, sv] of Object.entries(value)) {
+        if (UNSAFE_KEYS.has(sk)) continue;
         if (existing[key][sk] === undefined || JSON.stringify(existing[key][sk]) !== JSON.stringify(sv)) {
           existing[key][sk] = structuredClone(sv);
           changed = true;
@@ -134,6 +144,7 @@ export function mergeConfigAdditions(configPath, additions, protectedKeys = ["pr
   }
 
   if (changed) {
+    mkdirSync(dirname(configPath), { recursive: true });
     writeFileSync(configPath, writeJson(existing), "utf-8");
   }
 

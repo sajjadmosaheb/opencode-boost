@@ -4,22 +4,24 @@
  */
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LIB_DIR = path.join(__dirname, "..", "lib");
+const PATCHER_BIN = path.join(__dirname, "..", "patcher.mjs");
 
 // Eager-import all modules
 let platformMod, jsoncMod, mergeMod, fsopsMod;
 
 before(async () => {
-  platformMod = await import(path.join(LIB_DIR, "platform.mjs"));
-  jsoncMod = await import(path.join(LIB_DIR, "jsonc.mjs"));
-  mergeMod = await import(path.join(LIB_DIR, "merge.mjs"));
-  fsopsMod = await import(path.join(LIB_DIR, "fsops.mjs"));
+  platformMod = await import(pathToFileURL(path.join(LIB_DIR, "platform.mjs")).href);
+  jsoncMod = await import(pathToFileURL(path.join(LIB_DIR, "jsonc.mjs")).href);
+  mergeMod = await import(pathToFileURL(path.join(LIB_DIR, "merge.mjs")).href);
+  fsopsMod = await import(pathToFileURL(path.join(LIB_DIR, "fsops.mjs")).href);
 });
 
 // ---- Platform ----
@@ -229,5 +231,125 @@ describe("fsops", () => {
     const skillsDir = path.join(tmpDir, "skills");
     fsopsMod.removeSkill(skillsDir, "test-skill");
     assert.equal(fs.existsSync(path.join(skillsDir, "test-skill")), false);
+  });
+
+  it("blocks path traversal in resolveBackupDir", () => {
+    assert.throws(() => fsopsMod.resolveBackupDir(tmpDir, "../outside"), /Invalid backup timestamp/);
+    assert.throws(() => fsopsMod.resolveBackupDir(tmpDir, "../../etc"), /Invalid backup timestamp/);
+    assert.throws(() => fsopsMod.resolveBackupDir(tmpDir, ".."), /Invalid backup timestamp/);
+    const ok = fsopsMod.resolveBackupDir(tmpDir, "2026-12-22T12-00-00-000Z");
+    assert.ok(ok.endsWith("2026-12-22T12-00-00-000Z"));
+  });
+
+  it("blocks path traversal in restoreBackup manifest", () => {
+    const evilDir = path.join(tmpDir, "evil-backup");
+    fs.mkdirSync(evilDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(evilDir, "manifest.json"),
+      JSON.stringify({ files: ["../../escape.txt"], dirs: [] })
+    );
+    assert.throws(() => fsopsMod.restoreBackup(evilDir, tmpDir), /Unsafe/);
+  });
+
+  it("createBackup deduplicates extraDirs", () => {
+    fs.mkdirSync(path.join(tmpDir, "themes"), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, "themes", "modus.json"), "{}");
+    const { manifest } = fsopsMod.createBackup(tmpDir, [path.join(tmpDir, "themes")]);
+    assert.equal(manifest.dirs.filter(d => d === "themes").length, 1);
+  });
+});
+
+// ---- Security & Edge Cases ----
+describe("security & edge cases", () => {
+  let tmpDir;
+  before(() => {
+    tmpDir = fs.mkdtempSync(path.join(tmpdir(), "edge-test-"));
+  });
+  after(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("parses trailing comma followed by line or block comments", () => {
+    const v1 = jsoncMod.parseJsonc('{"a": 1, // comment\n}');
+    assert.deepEqual(v1, { a: 1 });
+    const v2 = jsoncMod.parseJsonc('{"a": [1, 2, /* trailing */ ]}');
+    assert.deepEqual(v2, { a: [1, 2] });
+  });
+
+  it("ignores prototype pollution keys in mergeJsonc and mergeConfigAdditions", () => {
+    const merged = JSON.parse(
+      jsoncMod.mergeJsonc('{"a": 1}', JSON.parse('{"__proto__": {"polluted": true}, "safe": 2}'))
+    );
+    assert.equal(merged.safe, 2);
+    assert.equal(({}).polluted, undefined);
+
+    const cfgPath = path.join(tmpDir, "fresh-opencode.jsonc");
+    const changed = mergeMod.mergeConfigAdditions(
+      cfgPath,
+      JSON.parse('{"__proto__": {"polluted": true}, "experimental": {"todo": true}}')
+    );
+    assert.equal(changed, true);
+    assert.equal(({}).polluted, undefined);
+    const saved = JSON.parse(fs.readFileSync(cfgPath, "utf-8"));
+    assert.equal(saved.experimental.todo, true);
+  });
+
+  it("creates opencode.jsonc on fresh install for mergeConfigAdditions and addPlugin", () => {
+    const freshPath = path.join(tmpDir, "sub", "opencode.jsonc");
+    assert.equal(fs.existsSync(freshPath), false);
+    const added = mergeMod.addPlugin(freshPath, { package: "opencode-pty/v2", options: { autostart: false } });
+    assert.equal(added, true);
+    assert.equal(fs.existsSync(freshPath), true);
+    const saved = JSON.parse(fs.readFileSync(freshPath, "utf-8"));
+    assert.equal(saved.plugins[0].package, "opencode-pty/v2");
+  });
+});
+
+// ---- End-to-End CLI ----
+describe("cli e2e", () => {
+  let tmpDir;
+  before(() => {
+    tmpDir = fs.mkdtempSync(path.join(tmpdir(), "e2e-opencode-"));
+  });
+  after(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("installs full stack (config, theme, plugins, skills, agents, commands, knowledge) and rolls back cleanly", () => {
+    // Seed existing user config that must survive
+    fs.writeFileSync(
+      path.join(tmpDir, "opencode.jsonc"),
+      JSON.stringify({ model: "local/qwen", providers: { local: { apiKey: "secret-keep" } } }, null, 2)
+    );
+
+    // Dry run should not create skills/agents/commands
+    execFileSync(process.execPath, [PATCHER_BIN, "--dry-run", "--config-dir", tmpDir], { stdio: "pipe" });
+    assert.equal(fs.existsSync(path.join(tmpDir, "agents")), false);
+
+    // Full install with --no-plugins first to verify --no-plugins is respected
+    execFileSync(process.execPath, [PATCHER_BIN, "--yes", "--no-plugins", "--config-dir", tmpDir], { stdio: "pipe" });
+    const cfgNoPlugins = JSON.parse(fs.readFileSync(path.join(tmpDir, "opencode.jsonc"), "utf-8"));
+    assert.equal(cfgNoPlugins.model, "local/qwen");
+    assert.equal(cfgNoPlugins.providers.local.apiKey, "secret-keep");
+    assert.equal(cfgNoPlugins.plugins, undefined);
+
+    // Verify agents, commands, skills, theme, AGENTS.md, knowledge installed
+    assert.ok(fs.existsSync(path.join(tmpDir, "AGENTS.md")));
+    assert.ok(fs.existsSync(path.join(tmpDir, "agents", "advisor.md")));
+    assert.ok(fs.existsSync(path.join(tmpDir, "commands", "plan.md")));
+    assert.ok(fs.existsSync(path.join(tmpDir, "themes", "modus.json")));
+    assert.ok(fs.existsSync(path.join(tmpDir, "knowledge", "README.md")));
+    assert.ok(fsopsMod.listSkills(path.join(tmpDir, "skills")).length >= 160);
+
+    // Verify status runs cleanly
+    const statusOut = execFileSync(process.execPath, [PATCHER_BIN, "--status", "--config-dir", tmpDir], { encoding: "utf-8" });
+    assert.match(statusOut, /Subagents installed: 5/);
+    assert.match(statusOut, /Slash commands installed: 7/);
+
+    // Verify rollback restores original config
+    execFileSync(process.execPath, [PATCHER_BIN, "--rollback", "--config-dir", tmpDir], { stdio: "pipe" });
+    const restored = JSON.parse(fs.readFileSync(path.join(tmpDir, "opencode.jsonc"), "utf-8"));
+    assert.equal(restored.experimental, undefined);
+    assert.equal(restored.providers.local.apiKey, "secret-keep");
   });
 });

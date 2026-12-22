@@ -1,6 +1,6 @@
 @echo off
 REM opencode-boost — install.bat
-REM Windows (cmd) launcher — delegates to PowerShell
+REM Windows (cmd) launcher — runs patcher directly with Node.js >= 18 or Bun
 REM
 REM Usage:
 REM   install.bat              Apply patcher
@@ -9,29 +9,37 @@ REM   install.bat --help       Full help
 REM   install.bat --status     Show patcher status
 REM
 
-setlocal enabledelayedexpansion
+setlocal
 
-REM Find PowerShell (Windows 7+ has it)
-where powershell >nul 2>nul
-if %ERRORLEVEL% NEQ 0 (
-  echo   ❌ PowerShell not found. This installer requires PowerShell.
-  pause
+set "SCRIPT_DIR=%~dp0"
+if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
+set "PATCHER=%SCRIPT_DIR%\patcher\patcher.mjs"
+
+if not exist "%PATCHER%" (
+  echo   [ERROR] Patcher not found at "%PATCHER%"
+  echo           Make sure you are running install.bat from the project root.
   exit /b 1
 )
 
-REM Find the script directory
-set "SCRIPT_DIR=%~dp0"
-REM Remove trailing backslash
-if "%SCRIPT_DIR:~-1%"=="\" set "SCRIPT_DIR=%SCRIPT_DIR:~0,-1%"
+set "RUNNER="
 
-REM Build arguments string
-set "ARGS="
-:parse
-if "%~1"=="" goto :execute
-set "ARGS=%ARGS% %1"
-shift
-goto :parse
+where node >nul 2>nul
+if %ERRORLEVEL% EQU 0 (
+  for /f "usebackq delims=" %%v in (`node -e "console.log(process.version.slice(1).split('.')[0])" 2^>nul`) do (
+    if %%v GEQ 18 set "RUNNER=node"
+  )
+)
 
-:execute
-powershell -ExecutionPolicy Bypass -File "%SCRIPT_DIR%\install.ps1"%ARGS%
+if "%RUNNER%"=="" (
+  where bun >nul 2>nul
+  if %ERRORLEVEL% EQU 0 set "RUNNER=bun"
+)
+
+if "%RUNNER%"=="" (
+  echo   [ERROR] No compatible runtime found.
+  echo           Install Node.js ^>= 18 ^(https://nodejs.org^) or Bun ^(https://bun.sh^)
+  exit /b 1
+)
+
+"%RUNNER%" "%PATCHER%" %*
 exit /b %ERRORLEVEL%

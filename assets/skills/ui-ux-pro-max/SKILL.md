@@ -20,7 +20,7 @@ If the user prefers not to install Python, skip the CLI searches and rely on the
 
 > **Note:** On Windows, use `python` instead of `python3` to run scripts.
 > - **Workspace local path:** `python .agents/skills/ui-ux-pro-max/scripts/search.py`
-> - **Global path (any project):** `python "C:\Users\sajjadm\.gemini\config\skills\ui-ux-pro-max\scripts\search.py"`
+> - **Global path (any project):** `python "$HOME/.config/opencode/skills/ui-ux-pro-max/scripts/search.py"` (on Windows: `%USERPROFILE%\.config\opencode\skills\ui-ux-pro-max\scripts\search.py`)
 
 ---
 

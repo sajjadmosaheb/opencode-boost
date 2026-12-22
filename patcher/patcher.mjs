@@ -21,17 +21,18 @@
  */
 
 // ---- Patcher metadata ----
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const PATCHER_NAME = "opencode-boost";
 
 // ---- Imports ----
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createInterface } from "node:readline/promises";
 import { detectPlatform } from "./lib/platform.mjs";
 import { parseJsonc } from "./lib/jsonc.mjs";
 import { mergeConfigAdditions, setCliTheme, addPlugin } from "./lib/merge.mjs";
-import { createBackup, latestBackup, restoreBackup, listSkills, installSkill, removeSkill, writeFile } from "./lib/fsops.mjs";
+import { createBackup, latestBackup, resolveBackupDir, restoreBackup, listSkills, installSkill, writeFile, copyDir } from "./lib/fsops.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = join(__dirname, "..", "assets");
@@ -94,12 +95,13 @@ async function main() {
   const rbIdx = args.indexOf("--rollback");
   if (rbIdx >= 0) {
     flags.rollback = true;
-    flags.rollbackTs = args[rbIdx + 1] || null;
+    const nextArg = args[rbIdx + 1];
+    flags.rollbackTs = nextArg && !nextArg.startsWith("-") ? nextArg : null;
   }
 
   // Config dir flag
   const cdIdx = args.indexOf("--config-dir");
-  if (cdIdx >= 0 && args[cdIdx + 1]) {
+  if (cdIdx >= 0 && args[cdIdx + 1] && !args[cdIdx + 1].startsWith("-")) {
     flags.configDir = args[cdIdx + 1];
   } else if (process.env.OPENCODE_CONFIG_DIR) {
     flags.configDir = process.env.OPENCODE_CONFIG_DIR;
@@ -138,9 +140,20 @@ async function main() {
   if (!flags.yes && !flags.dryRun) {
     console.log(`\n  This will modify configuration in: ${plat.configDir}`);
     console.log(`  A backup will be saved before changes.`);
-    console.log(`  Continue? [Y/n] `);
-    // In non-interactive mode (like this agent), assume yes
-    // Interactive terminals handle this through the CLI in real usage
+    if (process.stdin.isTTY) {
+      const rl = createInterface({ input: process.stdin, output: process.stdout });
+      try {
+        const answer = (await rl.question("  Continue? [Y/n] ")).trim().toLowerCase();
+        if (answer === "n" || answer === "no") {
+          log.warn("Aborted by user.");
+          return;
+        }
+      } finally {
+        rl.close();
+      }
+    } else {
+      log.info("Non-interactive session detected — pass --yes to suppress this notice.");
+    }
   }
 
   // Step 0: Validate assets
@@ -155,7 +168,11 @@ async function main() {
   // Step 1: Backup
   if (process.env.SKIP_BACKUP !== "1" && !flags.dryRun) {
     log.step("Creating backup...");
-    const backupDirs = [join(plat.configDir, "agent"), join(plat.configDir, "commands"), join(plat.configDir, "themes")];
+    const backupDirs = [
+      join(plat.configDir, "agents"),
+      join(plat.configDir, "commands"),
+      join(plat.configDir, "knowledge"),
+    ];
     try {
       const { backupDir } = createBackup(plat.configDir, backupDirs);
       log.ok(`Backup saved to: ${backupDir}`);
@@ -170,8 +187,11 @@ async function main() {
   log.step("Merging config additions...");
   const configAdditions = loadConfigAdditions();
   if (configAdditions) {
+    const additionsToMerge = flags.noPlugins
+      ? Object.fromEntries(Object.entries(configAdditions).filter(([k]) => k !== "plugins"))
+      : configAdditions;
     if (!flags.dryRun) {
-      const changed = mergeConfigAdditions(join(plat.configDir, "opencode.jsonc"), configAdditions);
+      const changed = mergeConfigAdditions(join(plat.configDir, "opencode.jsonc"), additionsToMerge);
       if (changed) log.ok("Config additions merged into opencode.jsonc");
       else log.info("Config already up-to-date");
     } else {
@@ -222,7 +242,7 @@ async function main() {
   if (existsSync(bundledSkillsDir)) {
     const skillNames = readdirSync(bundledSkillsDir).filter(d => {
       const full = join(bundledSkillsDir, d);
-      return statSync(full).isDirectory();
+      return statSync(full).isDirectory() && existsSync(join(full, "SKILL.md"));
     });
     const configSkillsDir = join(plat.configDir, "skills");
     let installedCount = 0;
@@ -260,13 +280,41 @@ async function main() {
     }
   }
 
-  // Step 7: Install knowledge
+  // Step 7: Install subagents
+  log.step("Installing subagents...");
+  const subagentsSrc = join(ASSETS_DIR, "agents");
+  if (existsSync(subagentsSrc)) {
+    const agentFiles = readdirSync(subagentsSrc).filter(f => f.endsWith(".md"));
+    const subagentsDst = join(plat.configDir, "agents");
+    if (!flags.dryRun) {
+      copyDir(subagentsSrc, subagentsDst);
+      log.ok(`${agentFiles.length} subagents installed`);
+    } else {
+      log.info(`Would install ${agentFiles.length} subagents`);
+    }
+  }
+
+  // Step 8: Install slash commands
+  log.step("Installing slash commands...");
+  const commandsSrc = join(ASSETS_DIR, "commands");
+  if (existsSync(commandsSrc)) {
+    const commandFiles = readdirSync(commandsSrc).filter(f => f.endsWith(".md"));
+    const commandsDst = join(plat.configDir, "commands");
+    if (!flags.dryRun) {
+      copyDir(commandsSrc, commandsDst);
+      log.ok(`${commandFiles.length} slash commands installed`);
+    } else {
+      log.info(`Would install ${commandFiles.length} slash commands`);
+    }
+  }
+
+  // Step 9: Install knowledge
   log.step("Installing knowledge base...");
   const knowledgeSrc = join(ASSETS_DIR, "knowledge");
   if (existsSync(knowledgeSrc)) {
     const knowledgeDst = join(plat.configDir, "knowledge");
     if (!flags.dryRun) {
-      copyDirRecursive(knowledgeSrc, knowledgeDst);
+      copyDir(knowledgeSrc, knowledgeDst);
       log.ok("Knowledge base installed");
     } else {
       log.info("Would install knowledge base");
@@ -282,7 +330,6 @@ async function main() {
     log.info(`Configuration: ${plat.configDir}`);
     log.info(`Run 'opencode service restart' to reload`);
 
-    const desktopHints = plat.dataHints.desktopData;
     if (existsSync(plat.dataHints.desktopDb || "")) {
       log.info(`Desktop app detected — select "Modus" in Settings → Appearance`);
     }
@@ -327,11 +374,17 @@ function loadConfigAdditions() {
 function showStatus(plat) {
   const configDir = plat.configDir;
   const skills = listSkills(join(configDir, "skills"));
+  const agentsDir = join(configDir, "agents");
+  const commandsDir = join(configDir, "commands");
+  const agentsCount = existsSync(agentsDir) ? readdirSync(agentsDir).filter(f => f.endsWith(".md")).length : 0;
+  const commandsCount = existsSync(commandsDir) ? readdirSync(commandsDir).filter(f => f.endsWith(".md")).length : 0;
   const themeDir = join(configDir, "themes");
   const modusExists = existsSync(join(themeDir, "modus.json"));
 
   console.log(`\n  Config directory: ${configDir}`);
   console.log(`  Skills installed: ${skills.length}`);
+  console.log(`  Subagents installed: ${agentsCount}`);
+  console.log(`  Slash commands installed: ${commandsCount}`);
   console.log(`  Modus theme: ${modusExists ? "✅" : "❌"}`);
 
   if (existsSync(themeDir)) {
@@ -362,9 +415,15 @@ function showStatus(plat) {
  * Perform rollback to a previous backup.
  */
 function performRollback(plat, timestamp) {
-  const backupDir = timestamp
-    ? join(plat.configDir, ".opencode-boost/backups", timestamp)
-    : latestBackup(plat.configDir);
+  let backupDir;
+  try {
+    backupDir = timestamp
+      ? resolveBackupDir(plat.configDir, timestamp)
+      : latestBackup(plat.configDir);
+  } catch (err) {
+    log.err(err.message);
+    process.exit(1);
+  }
 
   if (!backupDir || !existsSync(backupDir)) {
     log.err("No backup found to restore from");
@@ -379,22 +438,6 @@ function performRollback(plat, timestamp) {
   } catch (err) {
     log.err(`Restore failed: ${err.message}`);
     process.exit(1);
-  }
-}
-
-/**
- * Recursive directory copy.
- */
-function copyDirRecursive(src, dst) {
-  const entries = readdirSync(src);
-  for (const entry of entries) {
-    const srcPath = join(src, entry);
-    const dstPath = join(dst, entry);
-    if (statSync(srcPath).isDirectory()) {
-      copyDirRecursive(srcPath, dstPath);
-    } else {
-      writeFile(dstPath, readFileSync(srcPath, "utf-8"));
-    }
   }
 }
 

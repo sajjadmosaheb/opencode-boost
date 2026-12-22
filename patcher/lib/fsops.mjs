@@ -5,11 +5,39 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 const BACKUP_REL = ".opencode-boost/backups";
+const SAFE_TS_RE = /^[A-Za-z0-9._-]+$/;
+
+/**
+ * Verify that `targetPath` resolves strictly inside `baseDir` (blocks path traversal).
+ */
+function assertContained(baseDir, targetPath, label) {
+  const base = path.resolve(baseDir);
+  const resolved = path.resolve(targetPath);
+  const rel = path.relative(base, resolved);
+  if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
+    throw new Error(`Unsafe ${label} path outside target directory: ${targetPath}`);
+  }
+  return resolved;
+}
+
+/**
+ * Safely resolve a backup directory for a given timestamp.
+ * @param {string} configDir
+ * @param {string} timestamp
+ * @returns {string}
+ */
+export function resolveBackupDir(configDir, timestamp) {
+  if (!timestamp || !SAFE_TS_RE.test(timestamp) || timestamp === "." || timestamp === "..") {
+    throw new Error(`Invalid backup timestamp: ${timestamp}`);
+  }
+  const backupRoot = path.join(configDir, BACKUP_REL);
+  return assertContained(backupRoot, path.join(backupRoot, timestamp), "backup");
+}
 
 /**
  * Create a timestamped backup of config dir + skills.
  * @param {string} configDir
- * @param {string[]} extraDirs — additional dirs to back up (e.g. agents, commands, themes)
+ * @param {string[]} extraDirs — additional dirs to back up (e.g. agents, commands, knowledge)
  * @returns {{ backupDir: string, manifest: object }}
  */
 export function createBackup(configDir, extraDirs = []) {
@@ -45,35 +73,27 @@ export function createBackup(configDir, extraDirs = []) {
     manifest.files.push("AGENTS.md");
   }
 
-  // Back up themes directory
-  const themesDir = path.join(configDir, "themes");
-  if (fs.existsSync(themesDir)) {
-    const dst = path.join(backupDir, "themes");
-    fs.cpSync(themesDir, dst, { recursive: true });
-    manifest.dirs.push("themes");
-  }
-
-  // Back up skills directory
-  const skillsDir = path.join(configDir, "skills");
-  if (fs.existsSync(skillsDir)) {
-    const dst = path.join(backupDir, "skills");
-    fs.cpSync(skillsDir, dst, { recursive: true });
-    manifest.dirs.push("skills");
-  }
-
-  // Back up extra dirs
-  for (const d of extraDirs) {
+  // Back up standard directories + extra dirs (deduplicated)
+  const backedUpDirs = new Set();
+  const dirsToBackup = [
+    path.join(configDir, "themes"),
+    path.join(configDir, "skills"),
+    ...extraDirs,
+  ];
+  for (const d of dirsToBackup) {
     const src = path.resolve(d);
+    const relName = path.basename(src);
+    if (backedUpDirs.has(relName)) continue;
     if (fs.existsSync(src)) {
-      const relName = path.basename(src);
       const dst = path.join(backupDir, relName);
       fs.cpSync(src, dst, { recursive: true });
       manifest.dirs.push(relName);
+      backedUpDirs.add(relName);
     }
   }
 
   // Write manifest
-  fs.mkdirSync(path.dirname(path.join(backupDir, ".metadata")), { recursive: true });
+  fs.mkdirSync(backupDir, { recursive: true });
   fs.writeFileSync(path.join(backupDir, "manifest.json"), JSON.stringify(manifest, null, 2));
   fs.writeFileSync(path.join(backupDir, ".metadata"), `# Backup created by opencode-boost\n# Timestamp: ${manifest.timestamp}\n`);
 
@@ -99,6 +119,7 @@ export function latestBackup(configDir) {
 
 /**
  * Restore from a backup.
+ * Validates all manifest entries against path traversal before copying.
  * @param {string} backupDir
  * @param {string} configDir
  * @returns {string[]} list of restored items
@@ -110,9 +131,9 @@ export function restoreBackup(backupDir, configDir) {
   const restored = [];
   const manifest = JSON.parse(fs.readFileSync(path.join(backupDir, "manifest.json"), "utf-8"));
 
-  for (const f of manifest.files) {
-    const src = path.join(backupDir, f);
-    const dst = path.join(configDir, f);
+  for (const f of manifest.files || []) {
+    const src = assertContained(backupDir, path.join(backupDir, f), "backup file");
+    const dst = assertContained(configDir, path.join(configDir, f), "restore file");
     if (fs.existsSync(src)) {
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       fs.cpSync(src, dst, { recursive: true });
@@ -120,9 +141,9 @@ export function restoreBackup(backupDir, configDir) {
     }
   }
 
-  for (const d of manifest.dirs) {
-    const src = path.join(backupDir, d);
-    const dst = path.join(configDir, d);
+  for (const d of manifest.dirs || []) {
+    const src = assertContained(backupDir, path.join(backupDir, d), "backup dir");
+    const dst = assertContained(configDir, path.join(configDir, d), "restore dir");
     if (fs.existsSync(src)) {
       fs.mkdirSync(path.dirname(dst), { recursive: true });
       fs.cpSync(src, dst, { recursive: true });
@@ -131,6 +152,14 @@ export function restoreBackup(backupDir, configDir) {
   }
 
   return restored;
+}
+
+/**
+ * Binary-safe recursive directory copy.
+ */
+export function copyDir(src, dst) {
+  fs.mkdirSync(dst, { recursive: true });
+  fs.cpSync(src, dst, { recursive: true });
 }
 
 /**

@@ -4,23 +4,23 @@ Every skill in this patcher is carefully selected to deliver the **best general-
 
 ---
 
-## Final Catalog: 175 Skills
+## Final Catalog: 169 Skills
 
 | Source | Count | License | Category |
 |--------|-------|---------|----------|
-| Core (kept from ecosystem) | 30 | MIT / Apache-2.0 | General utilities |
+| Core (kept from ecosystem) | 25 | MIT / Apache-2.0 | General utilities |
 | addyosmani/agent-skills | 16 | MIT | Frontend, engineering, workflow |
 | obra/superpowers | 3 | MIT | Thinking, debugging, git |
 | samber/cc-skills-golang | 18 | MIT | Go development |
 | morganlinton/BeautifulRust | 2 | MIT | Rust development |
-| wshobson/agents | 36 | MIT | Full-stack, DevOps, data, infrastructure |
-| K-Dense-AI/scientific-agent-skills | 25 | MIT | Statistics, data analysis, academic writing |
+| wshobson/agents | 40 | MIT | Full-stack, DevOps, data, infrastructure |
+| K-Dense-AI/scientific-agent-skills | 25 | MIT / BSD | Statistics, data analysis, academic writing |
 | jshsakura/awesome-opencode-skills | 40 | MIT | Ported Codex subagents (SRE, product, management) |
-| **Total** | **175** | | |
+| **Total** | **169** | | |
 
 ---
 
-## Core Skills Kept (32)
+## Core Skills Kept (25)
 
 These skills are universal and ecosystem-agnostic. They provide essential functionality that every developer needs regardless of stack.
 
@@ -31,36 +31,30 @@ These skills are universal and ecosystem-agnostic. They provide essential functi
 | accidental-data-loss-prevention | Safety net for destructive operations | OpenCode ecosystem |
 | managing-python-dependencies | Python dependency best practices | OpenCode ecosystem |
 | uv | Python package manager setup | OpenCode ecosystem |
-| mcp-builder | MCP server creation guide | OpenCode ecosystem |
-| skill-creator | Create/edit/optimize skills | OpenCode ecosystem |
-| claude-api | Claude API reference | OpenCode ecosystem |
+| mcp-builder | MCP server creation guide | anthropics/skills (Apache-2.0) |
+| skill-creator | Create/edit/optimize skills | anthropics/skills (Apache-2.0) |
+| claude-api | Claude API reference | anthropics/skills (Apache-2.0) |
 | credentials | API key safety verification | OpenCode ecosystem |
-| doc-coauthoring | Structured documentation writing | OpenCode ecosystem |
-| docx | Word document creation | OpenCode ecosystem |
-| pdf | PDF manipulation | OpenCode ecosystem |
-| pptx | PowerPoint creation | OpenCode ecosystem |
-| xlsx | Spreadsheet creation/editing | OpenCode ecosystem |
-| frontend-design | UI design guidance | OpenCode ecosystem |
+| doc-coauthoring | Structured documentation writing | anthropics/skills (Apache-2.0) |
+| frontend-design | UI design guidance | anthropics/skills (Apache-2.0) |
 | ui-ux-pro-max | UI/UX design intelligence | OpenCode ecosystem |
 | ui-styling | Beautiful accessible UI components | OpenCode ecosystem |
 | design-system | Token architecture and components | OpenCode ecosystem |
-| web-artifacts-builder | Modern web artifact creation | OpenCode ecosystem |
+| web-artifacts-builder | Modern web artifact creation | anthropics/skills (Apache-2.0) |
 | web-perf | Core Web Vitals optimization | OpenCode ecosystem |
-| webapp-testing | Playwright-based browser testing | OpenCode ecosystem |
-| cloudflare | Cloudflare product discovery | OpenCode ecosystem |
-| wrangler | Wrangler CLI for Workers | OpenCode ecosystem |
-| workers-best-practices | Cloudflare Workers production practices | OpenCode ecosystem |
-| frameworks-on-cloudflare | Web framework deployment on Workers | OpenCode ecosystem |
-| literature-search-arxiv | arXiv paper search | OpenCode ecosystem |
-| literature-search-europepmc | Europe PMC paper search | OpenCode ecosystem |
-| literature-search-openalex | OpenAlex scholarly database | OpenCode ecosystem |
-| pubmed-database | PubMed literature search | OpenCode ecosystem |
-| paper-finder | Academic paper download | OpenCode ecosystem |
-| paper-processing | Paper PDF decomposition | OpenCode ecosystem |
+| webapp-testing | Playwright-based browser testing | anthropics/skills (Apache-2.0) |
+| cloudflare | Cloudflare product discovery | Cloudflare skills |
+| wrangler | Wrangler CLI for Workers | Cloudflare skills |
+| workers-best-practices | Cloudflare Workers production practices | Cloudflare skills |
+| frameworks-on-cloudflare | Web framework deployment on Workers | Cloudflare skills |
+| literature-search-arxiv | arXiv paper search | Open-source literature tools |
+| literature-search-europepmc | Europe PMC paper search | Open-source literature tools |
+| literature-search-openalex | OpenAlex scholarly database | Open-source literature tools |
+| pubmed-database | PubMed literature search | Open-source literature tools |
 
 ---
 
-## Added Skills (104+)
+## Added Skills (144)
 
 ### addyosmani/agent-skills — 16 skills
 
@@ -241,16 +235,15 @@ The following domain-vertical or redundant skills were removed to focus on gener
 
 ## License Compliance
 
-All bundled skills are MIT licensed from their upstream sources:
+All bundled skills are permissively licensed (MIT, Apache-2.0, or BSD) from their upstream open-source collections. Proprietary or platform-locked skills (e.g., Anthropic proprietary Office skills and sidecar-coupled skills) are intentionally excluded.
 
 | Source | License | Upstream URL |
 |--------|---------|-------------|
+| anthropics/skills (Apache-2.0 subset) | Apache-2.0 | https://github.com/anthropics/skills |
 | addyosmani/agent-skills | MIT | https://github.com/addyosmani/agent-skills |
 | obra/superpowers | MIT | https://github.com/obra/superpowers |
 | samber/cc-skills-golang | MIT | https://github.com/samber/cc-skills-golang |
 | morganlinton/BeautifulRust | MIT | https://github.com/morganlinton/BeautifulRust |
 | wshobson/agents | MIT | https://github.com/wshobson/agents |
-| K-Dense-AI/scientific-agent-skills | MIT | https://github.com/K-Dense-AI/scientific-agent-skills |
+| K-Dense-AI/scientific-agent-skills | MIT / BSD | https://github.com/K-Dense-AI/scientific-agent-skills |
 | jshsakura/awesome-opencode-skills | MIT | https://github.com/jshsakura/awesome-opencode-skills |
-
-Individual LICENSE files from upstream repos are preserved in `assets/licenses/`.

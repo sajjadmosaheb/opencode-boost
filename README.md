@@ -6,11 +6,12 @@
   </picture>
   <br>
   <p>
+    <a href="https://github.com/sajjadmosaheb/opencode-boost/actions/workflows/ci.yml"><img src="https://github.com/sajjadmosaheb/opencode-boost/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License"/></a>
     <a href="https://github.com/anomalyco/opencode"><img src="https://img.shields.io/badge/OpenCode_V2-compatible-brightgreen" alt="OpenCode V2"/></a>
     <img src="https://img.shields.io/badge/OS-linux%20%7C%20macOS%20%7C%20Windows-lightgrey" alt="Cross-platform"/>
     <img src="https://img.shields.io/badge/LTS-Node_18%2B%20%7C%20Bun-success" alt="Node 18+"/>
-    <img src="https://img.shields.io/badge/skills-175-8A2BE2" alt="175 curated skills"/>
+    <img src="https://img.shields.io/badge/skills-169-8A2BE2" alt="169 curated skills"/>
   </p>
   <br>
   <p>
@@ -107,29 +108,31 @@ opencode plugin list
 
 | Component | Details |
 |-----------|---------|
-| **175 curated skills** | Drawn from 7 high-quality open-source collections across ecosystems |
+| **169 curated skills** | Drawn from 7 open-source collections (MIT / Apache-2.0 / BSD) |
+| **5 specialized subagents** | `advisor`, `coordinator`, `forecaster`, `verifier`, `worker-cheap` |
+| **7 slash commands** | `/plan`, `/goal`, `/grill-me`, `/learn`, `/review-agent`, `/swarm`, `/walkthrough` |
+| **Global `AGENTS.md` & knowledge base** | Plan-before-edit, verification contract, and context hygiene rules |
 | **Modus theme** | Light + dark TUI theme (V2 format), crisp and accessible |
 | **opencode-pty/v2 plugin** | Background dev server management, auto-configured |
 | **Safe config merge** | Never overwrites `providers`, `model`, or `$schema` |
-| **Auto-backup** | Full config backup before any change, rollback supported |
-| **24 read-only shell permissions** | For safe agent-initiated terminal commands |
-| **Cross-platform installers** | `.sh` / `.bat` / `.ps1` — same patcher, any OS |
-| **Zero npm dependencies** | Pure Node.js, Bun-compatible |
+| **Auto-backup & rollback** | Full config backup before any change, path-safe rollback supported |
+| **24 read-only shell permissions** | Non-destructive inspection commands pre-allowed safely |
+| **Cross-platform installers** | `.sh` / `.bat` / `.ps1` — same zero-dependency JS patcher, any OS |
 
 ## 🧠 Skills
 
-All ~168 skills are bundled in the repository at `assets/skills/`. They follow the open [`SKILL.md`](https://agentskills.io/specification) format.
+All **169** open-source skills are bundled in the repository at `assets/skills/`. They follow the open [`SKILL.md`](https://agentskills.io/specification) format.
 
 ### What you get
 
 | Category | Skills | Sources |
 |----------|--------|---------|
-| **Universal utilities** | 30 core skills | Kept from ecosystem: verification, safety, documentation, UI, Cloudflare basics, literature search |
+| **Universal utilities** | 25 core skills | Verification, safety, documentation, UI/UX, Cloudflare basics, open literature search |
 | **Engineering workflow** | 16 skills | addyosmani: code review, TDD, performance, CI/CD, accessibility, shipping |
 | **Meta-cognition** | 3 skills | obra: brainstorming, systematic debugging, git worktrees |
 | **Go development** | 18 skills | samber: concurrency, testing, performance, security, CLI, design patterns |
 | **Rust development** | 2 skills | morganlinton: best practices, review |
-| **Full-stack / DevOps / Data** | 36 skills | wshobson: architecture, TypeScript, React, Kubernetes, Terraform, Spark, RAG |
+| **Full-stack / DevOps / Data** | 40 skills | wshobson: architecture, TypeScript, React, Kubernetes, Terraform, Spark, RAG |
 | **Statistics & Data Science** | 25 skills | K-Dense-AI: scikit-learn, Polars, Bayesian stats, visualization, academic writing |
 | **Codex Ported Subagents** | 40 skills | jshsakura: API design, backend, frontend, devops, debugging, Docker, Kubernetes, data science, product management |
 
@@ -202,11 +205,11 @@ Manages background dev servers (Vite, Next.js, `wrangler dev`, etc.) from within
 ### How do I roll back?
 
 ```bash
-./install.sh --rollback              # restore latest backup
-./install.sh --rollback 20251221     # restore specific backup
+./install.sh --rollback                        # restore latest backup
+./install.sh --rollback 2026-12-22T12-00-00-000Z  # restore specific backup
 ```
 
-Backups are stored at `~/.config/opencode/.backups/opencode.jsonc.<timestamp>.bak`.
+Backups are stored at `~/.config/opencode/.opencode-boost/backups/<timestamp>/`.
 
 ### Which OpenCode version is required?
 
@@ -218,11 +221,11 @@ Absolutely! See [`CURATION.md`](./CURATION.md) for the skill structure. Open a P
 
 ### What about Antigravity skills?
 
-Antigravity skills are included as **one source among many**. The patcher blends patterns from Antigravity, Claude Code, Codex CLI, Cursor, Copilot, and the open Agent Skills community — see [`CURATION.md`](./CURATION.md) for provenance.
+Antigravity-inspired workflow patterns are included as **one source among many**, with all platform-coupled/sidecar-dependent skills removed. The patcher blends portable patterns from Claude Code, Codex CLI, Cursor, Copilot, Gemini CLI, and the open Agent Skills community — see [`CURATION.md`](./CURATION.md) for provenance.
 
 ### How is this different from `awesome-opencode` or `awesome-skills`?
 
-This patcher is curated — ~168 skills selected from 7+ sources, not a listing of thousands. It also bundles a patcher CLI, cross-platform installers, a Modus V2 theme, plugin configuration, and safe config merging. It's a **turnkey supercharge**, not a directory.
+This patcher is curated — 169 open-source skills selected from 7+ sources, not a listing of thousands. It also bundles a zero-dependency patcher CLI, 5 subagents, 7 slash commands, cross-platform installers, a Modus V2 theme, plugin configuration, and safe JSONC config merging with rollback. It's a **turnkey supercharge**, not a directory.
 
 ---
 

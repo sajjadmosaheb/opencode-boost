@@ -339,7 +339,11 @@ describe("cli e2e", () => {
     assert.ok(fs.existsSync(path.join(tmpDir, "commands", "plan.md")));
     assert.ok(fs.existsSync(path.join(tmpDir, "themes", "modus.json")));
     assert.ok(fs.existsSync(path.join(tmpDir, "knowledge", "README.md")));
-    assert.ok(fsopsMod.listSkills(path.join(tmpDir, "skills")).length >= 160);
+    const installedSkills = fsopsMod.listSkills(path.join(tmpDir, "skills"));
+    assert.ok(installedSkills.length >= 174, `Expected >= 174 skills, got ${installedSkills.length}`);
+    for (const s of ["office-docx", "office-xlsx", "office-pptx", "pdf-tools", "paper-decomposition"]) {
+      assert.ok(installedSkills.includes(s), `Expected MIT skill ${s} to be installed`);
+    }
 
     // Verify status runs cleanly
     const statusOut = execFileSync(process.execPath, [PATCHER_BIN, "--status", "--config-dir", tmpDir], { encoding: "utf-8" });
@@ -351,5 +355,23 @@ describe("cli e2e", () => {
     const restored = JSON.parse(fs.readFileSync(path.join(tmpDir, "opencode.jsonc"), "utf-8"));
     assert.equal(restored.experimental, undefined);
     assert.equal(restored.providers.local.apiKey, "secret-keep");
+  });
+});
+
+// ---- Catalog Hygiene & License Compliance ----
+describe("catalog hygiene", () => {
+  it("all bundled skills have valid frontmatter and zero proprietary or personal leaks", () => {
+    const skillsRoot = path.join(__dirname, "..", "..", "assets", "skills");
+    const dirs = fs.readdirSync(skillsRoot).filter(d => fs.statSync(path.join(skillsRoot, d)).isDirectory());
+    assert.equal(dirs.length, 174);
+
+    for (const dir of dirs) {
+      const skillFile = path.join(skillsRoot, dir, "SKILL.md");
+      assert.ok(fs.existsSync(skillFile), `Missing SKILL.md in ${dir}`);
+      const content = fs.readFileSync(skillFile, "utf-8");
+      assert.match(content, /^---[\s\S]*?name:/m, `Missing name in frontmatter for ${dir}`);
+      assert.doesNotMatch(content, /^license:\s*Proprietary/im, `Proprietary skill found: ${dir}`);
+      assert.doesNotMatch(content, /C:\\Users\\sajjad|\/home\/sajjad|exa\.language_server_pb/i, `Leaked internal/personal path in ${dir}`);
+    }
   });
 });

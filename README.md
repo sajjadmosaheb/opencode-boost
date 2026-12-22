@@ -11,7 +11,7 @@
     <a href="https://github.com/anomalyco/opencode"><img src="https://img.shields.io/badge/OpenCode_V2-compatible-brightgreen" alt="OpenCode V2"/></a>
     <img src="https://img.shields.io/badge/OS-linux%20%7C%20macOS%20%7C%20Windows-lightgrey" alt="Cross-platform"/>
     <img src="https://img.shields.io/badge/LTS-Node_18%2B%20%7C%20Bun-success" alt="Node 18+"/>
-    <img src="https://img.shields.io/badge/skills-169-8A2BE2" alt="169 curated skills"/>
+    <img src="https://img.shields.io/badge/skills-174-8A2BE2" alt="174 curated skills"/>
   </p>
   <br>
   <p>
@@ -108,7 +108,7 @@ opencode plugin list
 
 | Component | Details |
 |-----------|---------|
-| **169 curated skills** | Drawn from 7 open-source collections (MIT / Apache-2.0 / BSD) |
+| **174 curated skills** | Drawn from 7 open-source collections + 5 original MIT document/paper skills (MIT / Apache-2.0 / BSD) |
 | **5 specialized subagents** | `advisor`, `coordinator`, `forecaster`, `verifier`, `worker-cheap` |
 | **7 slash commands** | `/plan`, `/goal`, `/grill-me`, `/learn`, `/review-agent`, `/swarm`, `/walkthrough` |
 | **Global `AGENTS.md` & knowledge base** | Plan-before-edit, verification contract, and context hygiene rules |
@@ -121,13 +121,13 @@ opencode plugin list
 
 ## 🧠 Skills
 
-All **169** open-source skills are bundled in the repository at `assets/skills/`. They follow the open [`SKILL.md`](https://agentskills.io/specification) format.
+All **174** open-source skills are bundled in the repository at `assets/skills/`. They follow the open [`SKILL.md`](https://agentskills.io/specification) format.
 
 ### What you get
 
 | Category | Skills | Sources |
 |----------|--------|---------|
-| **Universal utilities** | 25 core skills | Verification, safety, documentation, UI/UX, Cloudflare basics, open literature search |
+| **Universal utilities & documents** | 30 core skills | Verification, safety, Office/PDF (`office-docx`, `office-xlsx`, `office-pptx`, `pdf-tools`, `paper-decomposition`), UI/UX, Cloudflare basics, open literature search |
 | **Engineering workflow** | 16 skills | addyosmani: code review, TDD, performance, CI/CD, accessibility, shipping |
 | **Meta-cognition** | 3 skills | obra: brainstorming, systematic debugging, git worktrees |
 | **Go development** | 18 skills | samber: concurrency, testing, performance, security, CLI, design patterns |
@@ -225,7 +225,7 @@ Antigravity-inspired workflow patterns are included as **one source among many**
 
 ### How is this different from `awesome-opencode` or `awesome-skills`?
 
-This patcher is curated — 169 open-source skills selected from 7+ sources, not a listing of thousands. It also bundles a zero-dependency patcher CLI, 5 subagents, 7 slash commands, cross-platform installers, a Modus V2 theme, plugin configuration, and safe JSONC config merging with rollback. It's a **turnkey supercharge**, not a directory.
+This patcher is curated — 174 open-source skills selected from 7+ sources (plus 5 first-party MIT skills for Office, PDF, and paper decomposition), not a listing of thousands. It also bundles a zero-dependency patcher CLI, 5 subagents, 7 slash commands, cross-platform installers, a Modus V2 theme, plugin configuration, and safe JSONC config merging with rollback. It's a **turnkey supercharge**, not a directory.
 
 ---
 

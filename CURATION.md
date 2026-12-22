@@ -4,10 +4,11 @@ Every skill in this patcher is carefully selected to deliver the **best general-
 
 ---
 
-## Final Catalog: 169 Skills
+## Final Catalog: 174 Skills
 
 | Source | Count | License | Category |
 |--------|-------|---------|----------|
+| First-party `opencode-boost` skills | 5 | MIT | Office (`.docx`/`.xlsx`/`.pptx`), PDF, academic paper decomposition |
 | Core (kept from ecosystem) | 25 | MIT / Apache-2.0 | General utilities |
 | addyosmani/agent-skills | 16 | MIT | Frontend, engineering, workflow |
 | obra/superpowers | 3 | MIT | Thinking, debugging, git |
@@ -16,7 +17,21 @@ Every skill in this patcher is carefully selected to deliver the **best general-
 | wshobson/agents | 40 | MIT | Full-stack, DevOps, data, infrastructure |
 | K-Dense-AI/scientific-agent-skills | 25 | MIT / BSD | Statistics, data analysis, academic writing |
 | jshsakura/awesome-opencode-skills | 40 | MIT | Ported Codex subagents (SRE, product, management) |
-| **Total** | **169** | | |
+| **Total** | **174** | | |
+
+---
+
+## First-Party MIT Document & Paper Skills (5)
+
+Written cleanly from scratch under MIT to replace proprietary Office skills and sidecar-coupled paper tools using portable open-source libraries (`python-docx`, `openpyxl`, `python-pptx`, `pypdf`/`pdfplumber`, `LibreOffice`, Microsoft `markitdown`, IBM `docling`):
+
+| Skill | Purpose | License |
+|-------|---------|---------|
+| `office-docx` | Create, edit, extract, and visually verify Word documents (`.docx`) | MIT |
+| `office-xlsx` | Build formula-driven spreadsheets (`.xlsx`/`.csv`) with LibreOffice recalc verification | MIT |
+| `office-pptx` | Create, update, and visually verify 16:9 PowerPoint decks (`.pptx`) | MIT |
+| `pdf-tools` | Read, extract tables, merge, split, OCR, and generate `.pdf` files | MIT |
+| `paper-decomposition` | Acquire OA papers via public APIs and parse PDFs/supplements locally (`docling`, `markitdown`, `pdfplumber`) | MIT |
 
 ---
 

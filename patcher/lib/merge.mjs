@@ -150,3 +150,76 @@ export function mergeConfigAdditions(configPath, additions, protectedKeys = ["pr
 
   return changed;
 }
+
+/**
+ * Configure root-level `websearch` provider (e.g. "tinyfish" keyless mode).
+ * Idempotent and preserves any existing non-matching provider unless `force` is true.
+ *
+ * @param {string} configPath
+ * @param {string} [provider="tinyfish"]
+ * @param {object} [opts]
+ * @param {boolean} [opts.force=false]
+ * @returns {{ changed: boolean, status: "added"|"updated"|"unchanged"|"preserved", current?: string }}
+ */
+export function setWebsearchProvider(configPath, provider = "tinyfish", opts = {}) {
+  let config = {};
+  if (existsSync(configPath)) {
+    config = parseJsonc(readFileSync(configPath, "utf-8"));
+  }
+
+  const existing = config.websearch;
+  if (existing && typeof existing === "object" && !Array.isArray(existing)) {
+    if (existing.provider === provider) {
+      return { changed: false, status: "unchanged", current: provider };
+    }
+    if (existing.provider && !opts.force) {
+      return { changed: false, status: "preserved", current: existing.provider };
+    }
+  } else if (existing !== undefined && !opts.force) {
+    return { changed: false, status: "preserved", current: String(existing) };
+  }
+
+  const status = existing === undefined ? "added" : "updated";
+  config.websearch = { provider };
+  mkdirSync(dirname(configPath), { recursive: true });
+  writeFileSync(configPath, writeJson(config), "utf-8");
+  return { changed: true, status, current: provider };
+}
+
+/**
+ * Add or update a single entry under `mcp.servers[serverName]` without touching sibling servers.
+ * Idempotent and guards against prototype-pollution server names.
+ *
+ * @param {string} configPath
+ * @param {string} serverName
+ * @param {object} serverConfig
+ * @returns {{ changed: boolean, status: "added"|"updated"|"unchanged" }}
+ */
+export function setMcpServer(configPath, serverName, serverConfig) {
+  if (!serverName || UNSAFE_KEYS.has(serverName)) {
+    throw new Error(`Invalid MCP server name: ${serverName}`);
+  }
+
+  let config = {};
+  if (existsSync(configPath)) {
+    config = parseJsonc(readFileSync(configPath, "utf-8"));
+  }
+
+  if (!config.mcp || typeof config.mcp !== "object" || Array.isArray(config.mcp)) {
+    config.mcp = {};
+  }
+  if (!config.mcp.servers || typeof config.mcp.servers !== "object" || Array.isArray(config.mcp.servers)) {
+    config.mcp.servers = {};
+  }
+
+  const existing = config.mcp.servers[serverName];
+  if (existing !== undefined && JSON.stringify(existing) === JSON.stringify(serverConfig)) {
+    return { changed: false, status: "unchanged" };
+  }
+
+  const status = existing === undefined ? "added" : "updated";
+  config.mcp.servers[serverName] = structuredClone(serverConfig);
+  mkdirSync(dirname(configPath), { recursive: true });
+  writeFileSync(configPath, writeJson(config), "utf-8");
+  return { changed: true, status };
+}

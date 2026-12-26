@@ -15,13 +15,14 @@ const LIB_DIR = path.join(__dirname, "..", "lib");
 const PATCHER_BIN = path.join(__dirname, "..", "patcher.mjs");
 
 // Eager-import all modules
-let platformMod, jsoncMod, mergeMod, fsopsMod;
+let platformMod, jsoncMod, mergeMod, fsopsMod, browserMod;
 
 before(async () => {
   platformMod = await import(pathToFileURL(path.join(LIB_DIR, "platform.mjs")).href);
   jsoncMod = await import(pathToFileURL(path.join(LIB_DIR, "jsonc.mjs")).href);
   mergeMod = await import(pathToFileURL(path.join(LIB_DIR, "merge.mjs")).href);
   fsopsMod = await import(pathToFileURL(path.join(LIB_DIR, "fsops.mjs")).href);
+  browserMod = await import(pathToFileURL(path.join(LIB_DIR, "browser.mjs")).href);
 });
 
 // ---- Platform ----
@@ -422,5 +423,118 @@ describe("catalog hygiene", () => {
     const coreChars = manifest.packs.core.skills.reduce((sum, s) => sum + descChars[s], 0);
     const coreTokens = Math.round(coreChars / 4);
     assert.ok(coreTokens <= 1200, `Core pack too heavy: ~${coreTokens} tokens (max 1200)`);
+  });
+});
+
+// ---- Optional Web Search (TinyFish) & Headless Browser (blood-browser MCP) ----
+describe("websearch & blood-browser", () => {
+  let tmpDir;
+  before(() => {
+    tmpDir = fs.mkdtempSync(path.join(tmpdir(), "web-browser-test-"));
+  });
+  after(() => {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  it("setWebsearchProvider adds tinyfish, is idempotent, and preserves existing custom providers", () => {
+    const cfgPath = path.join(tmpDir, "ws.jsonc");
+    const r1 = mergeMod.setWebsearchProvider(cfgPath, "tinyfish");
+    assert.equal(r1.changed, true);
+    assert.equal(r1.status, "added");
+    assert.deepEqual(JSON.parse(fs.readFileSync(cfgPath, "utf-8")).websearch, { provider: "tinyfish" });
+
+    const r2 = mergeMod.setWebsearchProvider(cfgPath, "tinyfish");
+    assert.equal(r2.changed, false);
+    assert.equal(r2.status, "unchanged");
+
+    // Existing custom provider is preserved unless force is passed
+    fs.writeFileSync(cfgPath, JSON.stringify({ model: "keep", websearch: { provider: "tavily" } }));
+    const r3 = mergeMod.setWebsearchProvider(cfgPath, "tinyfish");
+    assert.equal(r3.changed, false);
+    assert.equal(r3.status, "preserved");
+    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf-8")).websearch.provider, "tavily");
+    assert.equal(JSON.parse(fs.readFileSync(cfgPath, "utf-8")).model, "keep");
+  });
+
+  it("setMcpServer preserves sibling servers, is idempotent, and rejects unsafe keys", () => {
+    const cfgPath = path.join(tmpDir, "mcp.jsonc");
+    fs.writeFileSync(cfgPath, JSON.stringify({
+      providers: { local: { apiKey: "keep" } },
+      mcp: { servers: { existing: { type: "local", command: ["/bin/echo"] } } }
+    }));
+
+    const entry = browserMod.buildBloodBrowserMcpEntry(path.join(tmpDir, "bin", "blood-browser"));
+    assert.ok(path.isAbsolute(entry.command[0]));
+    assert.equal(entry.command[1], "mcp");
+
+    const r1 = mergeMod.setMcpServer(cfgPath, "blood-browser", entry);
+    assert.equal(r1.status, "added");
+    const saved = JSON.parse(fs.readFileSync(cfgPath, "utf-8"));
+    assert.ok(saved.mcp.servers.existing);
+    assert.deepEqual(saved.mcp.servers["blood-browser"], entry);
+    assert.equal(saved.providers.local.apiKey, "keep");
+
+    const r2 = mergeMod.setMcpServer(cfgPath, "blood-browser", entry);
+    assert.equal(r2.status, "unchanged");
+
+    assert.throws(() => mergeMod.setMcpServer(cfgPath, "__proto__", entry), /Invalid MCP server name/);
+  });
+
+  it("browser helper resolves supported platforms and verifies SHA-256 digests", async () => {
+    assert.ok(browserMod.getBloodBrowserAsset("linux", "x64"));
+    assert.ok(browserMod.getBloodBrowserAsset("linux", "arm64"));
+    assert.ok(browserMod.getBloodBrowserAsset("darwin", "arm64"));
+    assert.equal(browserMod.getBloodBrowserAsset("win32", "x64"), null);
+
+    const payload = Buffer.from("hello-blood-browser");
+    const crypto = await import("node:crypto");
+    const digest = crypto.createHash("sha256").update(payload).digest("hex");
+    assert.equal(browserMod.verifySha256(payload, digest).ok, true);
+    assert.equal(browserMod.verifySha256(payload, "0".repeat(64)).ok, false);
+
+    // Tampered response must abort install without creating binary
+    const dest = path.join(tmpDir, "tampered-bb");
+    await assert.rejects(
+      () => browserMod.installBloodBrowserBinary(dest, {
+        platform: "linux",
+        arch: "x64",
+        fetch: async () => new Response(payload, { status: 200 }),
+      }),
+      /SHA-256 verification failed/
+    );
+    assert.equal(fs.existsSync(dest), false);
+  });
+
+  it("CLI --with-websearch and --with-browser --browser-bin patch idempotently and show in --status", () => {
+    const cfgDir = path.join(tmpDir, "cli-opt");
+    const fakeBin = path.join(tmpDir, "fake-blood-browser");
+    fs.mkdirSync(cfgDir, { recursive: true });
+    fs.writeFileSync(fakeBin, "#!/bin/sh\n");
+    fs.writeFileSync(
+      path.join(cfgDir, "opencode.jsonc"),
+      JSON.stringify({ model: "m1", mcp: { servers: { other: { type: "local", command: ["other"] } } } })
+    );
+
+    execFileSync(process.execPath, [
+      PATCHER_BIN, "--yes", "--no-theme", "--no-plugins",
+      "--with-websearch", "--with-browser", "--browser-bin", fakeBin,
+      "--config-dir", cfgDir,
+    ], { stdio: "pipe" });
+
+    const cfg = JSON.parse(fs.readFileSync(path.join(cfgDir, "opencode.jsonc"), "utf-8"));
+    assert.equal(cfg.model, "m1");
+    assert.deepEqual(cfg.websearch, { provider: "tinyfish" });
+    assert.ok(cfg.mcp.servers.other);
+    assert.deepEqual(cfg.mcp.servers["blood-browser"], { type: "local", command: [path.resolve(fakeBin), "mcp"] });
+
+    // Re-run must stay idempotent and keep valid pure JSON
+    execFileSync(process.execPath, [
+      PATCHER_BIN, "--yes", "--no-theme", "--no-plugins",
+      "--with-websearch", "--with-browser", "--browser-bin", fakeBin,
+      "--config-dir", cfgDir,
+    ], { stdio: "pipe" });
+    const statusOut = execFileSync(process.execPath, [PATCHER_BIN, "--status", "--config-dir", cfgDir], { encoding: "utf-8" });
+    assert.match(statusOut, /Web search: tinyfish \(keyless\)/);
+    assert.match(statusOut, /MCP servers: other, blood-browser/);
   });
 });

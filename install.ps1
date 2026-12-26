@@ -38,6 +38,10 @@ param(
   [switch]$All,
   [switch]$ListPacks,
   [switch]$Prune,
+  [switch]$WithWebsearch,
+  [switch]$WithBrowser,
+  [switch]$InstallBrowser,
+  [string]$BrowserBin = "",
   [switch]$NoTheme,
   [switch]$NoPlugins,
   [switch]$Rollback,
@@ -102,6 +106,10 @@ if ($Version) { $ArgsList += "--version" }
 if ($All) { $ArgsList += "--all" }
 if ($ListPacks) { $ArgsList += "--list-packs" }
 if ($Prune) { $ArgsList += "--prune" }
+if ($WithWebsearch) { $ArgsList += "--with-websearch" }
+if ($WithBrowser) { $ArgsList += "--with-browser" }
+if ($InstallBrowser) { $ArgsList += "--install-browser" }
+if ($BrowserBin) { $ArgsList += "--browser-bin"; $ArgsList += $BrowserBin }
 if ($Pack) { $ArgsList += "--pack"; $ArgsList += $Pack }
 if ($OnlyPack) { $ArgsList += "--only-pack"; $ArgsList += $OnlyPack }
 if ($ConfigDir) { $ArgsList += "--config-dir"; $ArgsList += $ConfigDir }

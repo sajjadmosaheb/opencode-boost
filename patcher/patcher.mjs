@@ -18,6 +18,10 @@
  *   --all             Install all bundled skill packs
  *   --list-packs      List available skill packs and estimated token costs
  *   --prune           Remove opencode-boost & legacy stub skills not in selected packs
+ *   --with-websearch  Enable free keyless TinyFish websearch in opencode.jsonc
+ *   --with-browser    Register blood-browser MCP server (Linux x64/arm64, macOS arm64)
+ *   --install-browser Download pinned blood-browser v0.1.1 (SHA-256 verified) & register MCP
+ *   --browser-bin <p> Custom path for blood-browser binary (default: ~/.local/bin/blood-browser)
  *   --no-theme        Skip theme installation
  *   --no-plugins      Skip plugin configuration
  *   --rollback [ts]   Restore from a backup (default: latest)
@@ -26,18 +30,19 @@
  */
 
 // ---- Patcher metadata ----
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 const PATCHER_NAME = "opencode-boost";
 
 // ---- Imports ----
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { detectPlatform } from "./lib/platform.mjs";
 import { parseJsonc } from "./lib/jsonc.mjs";
-import { mergeConfigAdditions, setCliTheme, addPlugin } from "./lib/merge.mjs";
+import { mergeConfigAdditions, setCliTheme, addPlugin, setWebsearchProvider, setMcpServer } from "./lib/merge.mjs";
 import { createBackup, latestBackup, resolveBackupDir, restoreBackup, listSkills, installSkill, removeSkill, writeFile, copyDir } from "./lib/fsops.mjs";
+import { BLOOD_BROWSER_VERSION, BLOOD_BROWSER_REPO, defaultBloodBrowserPath, getBloodBrowserAsset, buildBloodBrowserMcpEntry, installBloodBrowserBinary } from "./lib/browser.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = join(__dirname, "..", "assets");
@@ -64,6 +69,10 @@ function showHelp() {
   console.log("  --all                Install all bundled skill packs (~4.3k est. tokens)");
   console.log("  --list-packs         Show available skill packs and token estimates");
   console.log("  --prune              Remove managed/legacy boost skills not in selected packs");
+  console.log("  --with-websearch     Enable free keyless TinyFish web search");
+  console.log("  --with-browser       Register blood-browser MCP server (requires installed binary)");
+  console.log("  --install-browser    Download blood-browser v0.1.1 (SHA-256 verified) + register MCP");
+  console.log("  --browser-bin <path> Custom path for blood-browser binary");
   console.log("  --no-theme           Skip theme installation");
   console.log("  --no-plugins         Skip plugin configuration");
   console.log("  --rollback [ts]      Restore from a backup (default: latest)");
@@ -101,12 +110,22 @@ async function main() {
     all: args.includes("--all"),
     listPacks: args.includes("--list-packs"),
     prune: args.includes("--prune"),
+    withWebsearch: args.includes("--with-websearch"),
+    installBrowser: args.includes("--install-browser"),
+    withBrowser: args.includes("--with-browser") || args.includes("--install-browser"),
+    browserBin: null,
     packs: null,
     onlyPacks: null,
     rollback: false,
     rollbackTs: null,
     configDir: null,
   };
+
+  // Browser binary override
+  const bbIdx = args.indexOf("--browser-bin");
+  if (bbIdx >= 0 && args[bbIdx + 1] && !args[bbIdx + 1].startsWith("-")) {
+    flags.browserBin = resolve(args[bbIdx + 1]);
+  }
 
   // Pack flags
   const packFlagIdx = args.indexOf("--pack") >= 0 ? args.indexOf("--pack") : args.indexOf("--packs");
@@ -375,6 +394,67 @@ async function main() {
     }
   }
 
+  // Step 10 (optional): Keyless TinyFish web search
+  if (flags.withWebsearch) {
+    log.step("Configuring keyless TinyFish web search...");
+    const configPath = join(plat.configDir, "opencode.jsonc");
+    if (flags.dryRun) {
+      log.info('Would set "websearch": { "provider": "tinyfish" } (keyless, no API key needed)');
+    } else {
+      const res = setWebsearchProvider(configPath, "tinyfish");
+      if (res.status === "added" || res.status === "updated") {
+        log.ok('Web search configured: provider="tinyfish" (keyless mode)');
+      } else if (res.status === "unchanged") {
+        log.info('Web search already set to "tinyfish"');
+      } else {
+        log.warn(`Existing websearch provider "${res.current}" preserved`);
+      }
+    }
+  }
+
+  // Step 11 (optional): blood-browser headless MCP server
+  if (flags.withBrowser) {
+    log.step("Configuring blood-browser headless MCP server...");
+    const binPath = flags.browserBin || defaultBloodBrowserPath();
+    const asset = getBloodBrowserAsset();
+    const configPath = join(plat.configDir, "opencode.jsonc");
+
+    if (!existsSync(binPath) && flags.installBrowser) {
+      if (!asset) {
+        log.warn(`blood-browser is not published for ${process.platform}-${process.arch}; skipping.`);
+      } else if (flags.dryRun) {
+        log.info(`Would download blood-browser v${BLOOD_BROWSER_VERSION} (${asset.file}, SHA-256 verified) to ${binPath}`);
+      } else {
+        try {
+          const info = await installBloodBrowserBinary(binPath);
+          log.ok(`Installed blood-browser v${info.version} to ${info.path} (SHA-256 verified)`);
+        } catch (err) {
+          log.warn(`Failed to install blood-browser: ${err.message}`);
+        }
+      }
+    }
+
+    if (existsSync(binPath) || (flags.dryRun && flags.installBrowser && asset)) {
+      const entry = buildBloodBrowserMcpEntry(binPath);
+      if (flags.dryRun) {
+        log.info(`Would register mcp.servers["blood-browser"] = ${JSON.stringify(entry)}`);
+      } else {
+        const res = setMcpServer(configPath, "blood-browser", entry);
+        if (res.status === "added") log.ok(`Registered blood-browser MCP (${entry.command[0]})`);
+        else if (res.status === "updated") log.ok(`Updated blood-browser MCP (${entry.command[0]})`);
+        else log.info(`blood-browser MCP already registered (${entry.command[0]})`);
+      }
+      log.warn("Note: blood-browser adds ~24 MCP tool schemas to context, is unaudited upstream, and page content is untrusted data.");
+    } else if (!flags.installBrowser) {
+      log.warn(`blood-browser binary not found at ${binPath}.`);
+      if (asset) {
+        log.info(`Re-run with --with-browser --install-browser (SHA-256 verified), or install from ${BLOOD_BROWSER_REPO}`);
+      } else {
+        log.info(`Unsupported platform (${process.platform}-${process.arch}); see ${BLOOD_BROWSER_REPO} for options.`);
+      }
+    }
+  }
+
   // Summary
   log.title("Summary");
   if (flags.dryRun) {
@@ -602,13 +682,22 @@ function showStatus(plat) {
     console.log(`  Latest backup: ${lb}`);
   }
 
-  // Check plugins in config
+  // Check plugins, websearch, and MCP servers in config
   const configPath = join(configDir, "opencode.jsonc");
   if (existsSync(configPath)) {
     try {
       const config = parseJsonc(readFileSync(configPath, "utf-8"));
       const plugins = config.plugins || [];
       console.log(`  Plugins configured: ${plugins.length > 0 ? plugins.map(p => typeof p === "string" ? p : p.package).join(", ") : "none"}`);
+      const wsProvider = config.websearch && typeof config.websearch === "object" ? config.websearch.provider : null;
+      console.log(`  Web search: ${wsProvider ? (wsProvider === "tinyfish" ? "tinyfish (keyless)" : wsProvider) : "default/unset"}`);
+      const mcpServers = config.mcp && config.mcp.servers && typeof config.mcp.servers === "object"
+        ? Object.keys(config.mcp.servers)
+        : [];
+      console.log(`  MCP servers: ${mcpServers.length > 0 ? mcpServers.join(", ") : "none"}`);
+      if (mcpServers.includes("blood-browser")) {
+        console.log(`  ℹ️  blood-browser adds ~24 MCP tool schemas to prompt context (page content is untrusted data).`);
+      }
     } catch {}
   }
 

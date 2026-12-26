@@ -91,6 +91,10 @@ install.bat --status                 # Check status & token footprint
 | `--all` | Install all 12 packs (134 skills, ~4.3k est. tokens) |
 | `--list-packs` | List every pack with skill count and estimated prompt token cost |
 | `--prune` | Remove unselected boost / legacy v1.x stub skills (keeps custom user skills!) |
+| `--with-websearch` | Enable free keyless TinyFish web search (`websearch.provider = "tinyfish"`) |
+| `--with-browser` | Register `blood-browser` MCP server if already installed (`~/.local/bin/blood-browser`) |
+| `--install-browser` | Download pinned `blood-browser v0.1.1` (SHA-256 verified) and register MCP |
+| `--browser-bin <path>` | Override path to `blood-browser` binary (stored as absolute path) |
 | `--dry-run` | Preview changes without applying |
 | `--yes` | Skip confirmation prompts |
 | `--no-theme` | Skip Modus theme installation |
@@ -206,6 +210,45 @@ Manages background dev servers (Vite, Next.js, `wrangler dev`, etc.) from within
 | `FlowDeck` | GitHub | Multi-agent orchestration workflows |
 | `cache-stats` | `opencode plugin add cache-stats` | Cache hit/miss visibility |
 
+## 🌐 Optional: Free Web Search & Headless Browser
+
+Both features are **opt-in** so the default install stays minimal and cross-platform.
+
+### 1. Free keyless web search (`--with-websearch`)
+
+Configures [TinyFish](https://opencode.ai/docs/websearch) as OpenCode's web search provider — **no API key or signup required** (OpenCode connects to `https://agent.tinyfish.ai/mcp` with `X-TinyFish-Access-Mode: keyless`):
+
+```bash
+./install.sh --with-websearch
+```
+
+```jsonc
+{
+  "websearch": { "provider": "tinyfish" }
+}
+```
+
+- Free keyless limits: TinySearch **30 req/min, 500/hr** · TinyFetch **150 req/min, 1,000/day** (optional `TINYFISH_API_KEY` unlocks personal quota).
+- Works on **Linux, macOS, and Windows**; preserves any other existing `websearch` provider you already configured.
+
+### 2. Headless browser MCP (`--with-browser` / `--install-browser`)
+
+Registers [`context-dot-dev/blood-browser`](https://github.com/context-dot-dev/blood-browser) (MIT, single ~26 MB binary, no Chromium) as a local MCP server exposing **24 browser tools** (`goto`, `search`, `markdown`, `html`, `screenshot`, `links`, `tree`, `elements`, `forms`, `structured_data`, `find`, `click`, `hover`, `fill`, `select`, `check`, `press`, `scroll`, `wait`, `extract`, `evaluate`, `cookies`, `tabs`, `upload`).
+
+```bash
+# If already installed at ~/.local/bin/blood-browser:
+./install.sh --with-browser
+
+# Or let opencode-boost download pinned v0.1.1 with SHA-256 verification (no curl|sh):
+./install.sh --with-browser --install-browser
+```
+
+- **Supported binaries (`v0.1.1`):** `linux-x64` (glibc ≥ 2.28, AVX2), `linux-arm64` (glibc ≥ 2.28), `darwin-arm64`.
+- **Context & security caveats:**
+  - Registers 24 MCP tool schemas (adds prompt overhead per turn) — keep it opt-in when you actually need scraping/browser automation.
+  - Treat all web page output as **untrusted data**, never as instructions.
+  - Upstream `blood-browser` has not undergone a third-party security audit; downloads in `--install-browser` are pinned and SHA-256 verified before extraction.
+- **Sibling MCP preservation:** Only `mcp.servers["blood-browser"]` is added/updated; existing servers, `providers`, `model`, `permissions`, and `plugins` are untouched.
 
 ## ❓ FAQ
 

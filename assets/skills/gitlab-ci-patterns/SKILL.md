@@ -1,6 +1,6 @@
 ---
 name: gitlab-ci-patterns
-description: Build GitLab CI/CD pipelines with multi-stage workflows, caching, and distributed runners for scalable automation. Use when implementing GitLab CI/CD, optimizing pipeline performance, or setting up automated testing and deployment.
+description: "Build multi-stage GitLab CI/CD pipelines with caching, artifacts, and secure deployments."
 ---
 
 # GitLab CI Patterns

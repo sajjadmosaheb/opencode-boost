@@ -1,6 +1,6 @@
 ---
 name: grafana-dashboards
-description: Create and manage production Grafana dashboards for real-time visualization of system and application metrics. Use when building monitoring dashboards, visualizing metrics, or creating operational observability interfaces.
+description: "Design actionable Grafana dashboards with clean panels, variables, and alert rules."
 ---
 
 # Grafana Dashboards

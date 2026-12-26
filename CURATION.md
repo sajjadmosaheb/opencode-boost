@@ -4,7 +4,9 @@ Every skill in this patcher is carefully selected to deliver the **best general-
 
 ---
 
-## Final Catalog: 174 Skills
+## Final Catalog: 134 Skills Across 12 Token-Smart Packs (`v2.0.0`)
+
+In `v2.0.0`, **40 duplicate boilerplate persona stubs** (`jshsakura/awesome-opencode-skills`) were removed, all remaining `SKILL.md` descriptions were tightened to **≤ 130 chars** (~95% lower default prompt overhead: **~805 est. tokens** for `core`, **~4,321 est. tokens** for `--all`), and every skill was assigned to an explicit pack in [`assets/skills-manifest.json`](./assets/skills-manifest.json).
 
 | Source | Count | License | Category |
 |--------|-------|---------|----------|
@@ -16,8 +18,7 @@ Every skill in this patcher is carefully selected to deliver the **best general-
 | morganlinton/BeautifulRust | 2 | MIT | Rust development |
 | wshobson/agents | 40 | MIT | Full-stack, DevOps, data, infrastructure |
 | K-Dense-AI/scientific-agent-skills | 25 | MIT / BSD | Statistics, data analysis, academic writing |
-| jshsakura/awesome-opencode-skills | 40 | MIT | Ported Codex subagents (SRE, product, management) |
-| **Total** | **174** | | |
+| **Total** | **134** | | |
 
 ---
 

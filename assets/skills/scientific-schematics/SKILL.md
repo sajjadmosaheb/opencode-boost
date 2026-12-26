@@ -1,6 +1,6 @@
 ---
 name: scientific-schematics
-description: Generates scientific diagram drafts using Nano Banana 2 AI with smart iterative refinement. Uses Gemini 3.7 Flash for quality review. Refines when the review requests improvement, with at most two generations. Specialized in neural network architectures, system diagrams, flowcharts, biological pathways, and complex scientific visualizations.
+description: "Create clean publication-grade scientific diagrams, architecture figures, and workflows."
 allowed-tools: Read Write Edit Bash
 license: MIT license
 compatibility: Requires Python 3.10+ with requests, network access, and an OpenRouter API key.

@@ -1,6 +1,6 @@
 ---
 name: pdf-tools
-description: Read, extract text and tables, merge, split, rotate, watermark, OCR, fill forms, and generate PDF files using open-source tools (pypdf, pdfplumber, pymupdf, reportlab, weasyprint, poppler, ocrmypdf). Use whenever working directly with .pdf files.
+description: "Read, extract tables, merge, split, OCR, and generate PDFs via pypdf, pdfplumber, and ReportLab/WeasyPrint."
 license: MIT
 ---
 

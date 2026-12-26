@@ -1,6 +1,6 @@
 ---
 name: paper-decomposition
-description: Download open-access academic papers via public APIs (arXiv, Europe PMC, OpenAlex, Unpaywall) and decompose paper PDFs and supplementary files (.xlsx, .csv, .tsv, .docx, .zip) into structured Markdown, tables, figures, and metadata using open-source tools (Docling, MarkItDown, pdfplumber, poppler). Use for local, platform-independent scientific paper parsing.
+description: "Download OA papers and parse PDFs/supplements locally into Markdown, tables, and figures (Docling)."
 license: MIT
 ---
 

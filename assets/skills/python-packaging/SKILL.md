@@ -1,6 +1,6 @@
 ---
 name: python-packaging
-description: Create distributable Python packages with proper project structure, setup.py/pyproject.toml, and publishing to PyPI. Use when packaging Python libraries, creating CLI tools, or distributing Python code.
+description: "Package Python projects cleanly with pyproject.toml, src-layout, builds, and PyPI publishing."
 ---
 
 # Python Packaging

@@ -1,6 +1,6 @@
 ---
 name: terraform-module-library
-description: Build reusable Terraform modules for AWS, Azure, GCP, and OCI infrastructure following infrastructure-as-code best practices. Use when creating infrastructure modules, standardizing cloud provisioning, or implementing reusable IaC components.
+description: "Author reusable, validated Terraform modules with clean variables, outputs, and state safety."
 ---
 
 # Terraform Module Library

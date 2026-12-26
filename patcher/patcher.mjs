@@ -13,6 +13,11 @@
  *   --dry-run         Simulate without making changes
  *   --yes             Skip confirmation prompts
  *   --config-dir      Specify custom config directory
+ *   --pack <list>     Install core + comma-separated optional packs (alias: --packs)
+ *   --only-pack <ls>  Install only the listed packs (skip implicit core)
+ *   --all             Install all bundled skill packs
+ *   --list-packs      List available skill packs and estimated token costs
+ *   --prune           Remove opencode-boost & legacy stub skills not in selected packs
  *   --no-theme        Skip theme installation
  *   --no-plugins      Skip plugin configuration
  *   --rollback [ts]   Restore from a backup (default: latest)
@@ -21,7 +26,7 @@
  */
 
 // ---- Patcher metadata ----
-const VERSION = "1.2.0";
+const VERSION = "2.0.0";
 const PATCHER_NAME = "opencode-boost";
 
 // ---- Imports ----
@@ -32,31 +37,38 @@ import { createInterface } from "node:readline/promises";
 import { detectPlatform } from "./lib/platform.mjs";
 import { parseJsonc } from "./lib/jsonc.mjs";
 import { mergeConfigAdditions, setCliTheme, addPlugin } from "./lib/merge.mjs";
-import { createBackup, latestBackup, resolveBackupDir, restoreBackup, listSkills, installSkill, writeFile, copyDir } from "./lib/fsops.mjs";
+import { createBackup, latestBackup, resolveBackupDir, restoreBackup, listSkills, installSkill, removeSkill, writeFile, copyDir } from "./lib/fsops.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ASSETS_DIR = join(__dirname, "..", "assets");
+const MANIFEST_PATH = join(ASSETS_DIR, "skills-manifest.json");
+const INSTALLED_LEDGER_REL = ".opencode-boost/installed-skills.json";
 
 // ---- Help ----
 function showHelp() {
   console.log(`${PATCHER_NAME} v${VERSION}`);
   console.log("");
-  console.log("Supercharge OpenCode with curated skills, plugins, themes, and best-practice configs.");
+  console.log("Supercharge OpenCode with lean, curated skills, subagents, plugins, themes, and safe configs.");
   console.log("");
   console.log("Usage:");
   console.log("  node patcher/patcher.mjs [options]");
   console.log("  ./install.sh [options]");
   console.log("");
   console.log("Options:");
-  console.log("  --help              Show this help");
-  console.log("  --dry-run           Simulate without making changes");
-  console.log("  --yes               Skip confirmation prompts");
-  console.log("  --config-dir <dir>  Specify custom config directory");
-  console.log("  --no-theme          Skip theme installation");
-  console.log("  --no-plugins        Skip plugin configuration");
-  console.log("  --rollback [ts]     Restore from a backup (default: latest)");
-  console.log("  --status            Show current patcher status");
-  console.log("  --version           Show version");
+  console.log("  --help               Show this help");
+  console.log("  --dry-run            Simulate without making changes");
+  console.log("  --yes                Skip confirmation prompts");
+  console.log("  --config-dir <dir>   Specify custom config directory");
+  console.log("  --pack <a,b>         Install core + extra packs (e.g. --pack python,llm,docs)");
+  console.log("  --only-pack <a,b>    Install only the specified packs (no implicit core)");
+  console.log("  --all                Install all bundled skill packs (~4.3k est. tokens)");
+  console.log("  --list-packs         Show available skill packs and token estimates");
+  console.log("  --prune              Remove managed/legacy boost skills not in selected packs");
+  console.log("  --no-theme           Skip theme installation");
+  console.log("  --no-plugins         Skip plugin configuration");
+  console.log("  --rollback [ts]      Restore from a backup (default: latest)");
+  console.log("  --status             Show current patcher status & token footprint");
+  console.log("  --version            Show version");
   console.log("");
   console.log("Environment:");
   console.log("  OPENCODE_CONFIG_DIR  Alternative to --config-dir");
@@ -86,10 +98,25 @@ async function main() {
     noPlugins: args.includes("--no-plugins"),
     status: args.includes("--status"),
     version: args.includes("--version"),
+    all: args.includes("--all"),
+    listPacks: args.includes("--list-packs"),
+    prune: args.includes("--prune"),
+    packs: null,
+    onlyPacks: null,
     rollback: false,
     rollbackTs: null,
     configDir: null,
   };
+
+  // Pack flags
+  const packFlagIdx = args.indexOf("--pack") >= 0 ? args.indexOf("--pack") : args.indexOf("--packs");
+  if (packFlagIdx >= 0 && args[packFlagIdx + 1] && !args[packFlagIdx + 1].startsWith("-")) {
+    flags.packs = args[packFlagIdx + 1].split(",").map(s => s.trim()).filter(Boolean);
+  }
+  const onlyPackIdx = args.indexOf("--only-pack");
+  if (onlyPackIdx >= 0 && args[onlyPackIdx + 1] && !args[onlyPackIdx + 1].startsWith("-")) {
+    flags.onlyPacks = args[onlyPackIdx + 1].split(",").map(s => s.trim()).filter(Boolean);
+  }
 
   // Rollback flag
   const rbIdx = args.indexOf("--rollback");
@@ -108,8 +135,9 @@ async function main() {
   }
 
   // Quick actions
-  if (flags.help)    { showHelp(); return; }
-  if (flags.version) { console.log(VERSION); return; }
+  if (flags.help)      { showHelp(); return; }
+  if (flags.version)   { console.log(VERSION); return; }
+  if (flags.listPacks) { showPacks(); return; }
 
   // Detect platform
   const plat = detectPlatform({ configDir: flags.configDir });
@@ -235,17 +263,17 @@ async function main() {
     }
   }
 
-  // Step 5: Install skills
+  // Step 5: Install skills (token-smart pack selection)
   log.step("Installing skills...");
-  // Skills are bundled in assets/skills/; the patcher copies them to config
   const bundledSkillsDir = join(ASSETS_DIR, "skills");
   if (existsSync(bundledSkillsDir)) {
-    const skillNames = readdirSync(bundledSkillsDir).filter(d => {
-      const full = join(bundledSkillsDir, d);
-      return statSync(full).isDirectory() && existsSync(join(full, "SKILL.md"));
-    });
+    const manifest = loadSkillsManifest();
+    const { selectedPacks, skillNames } = resolveSelectedSkills(manifest, bundledSkillsDir, flags);
     const configSkillsDir = join(plat.configDir, "skills");
+    const estSelectedTokens = estimateSkillsTokens(bundledSkillsDir, skillNames);
     let installedCount = 0;
+
+    log.info(`Packs: ${selectedPacks.join(", ")} (${skillNames.length} skills, ~${estSelectedTokens} est. prompt tokens)`);
 
     for (const name of skillNames) {
       if (!flags.dryRun) {
@@ -254,15 +282,41 @@ async function main() {
       }
     }
 
+    // Optionally prune previously managed / legacy stub skills not in selected set
+    let prunedCount = 0;
+    if (flags.prune) {
+      const keepSet = new Set(skillNames);
+      const managedSet = buildManagedSkillSet(manifest, plat.configDir);
+      const existing = listSkills(configSkillsDir);
+      for (const name of existing) {
+        if (!keepSet.has(name) && managedSet.has(name)) {
+          if (!flags.dryRun) removeSkill(configSkillsDir, name);
+          prunedCount++;
+        }
+      }
+      if (flags.dryRun) log.info(`Would prune ${prunedCount} unselected boost/legacy skills`);
+      else if (prunedCount > 0) log.ok(`Pruned ${prunedCount} unselected boost/legacy skills`);
+      else log.info("No unselected boost/legacy skills to prune");
+    }
+
     if (flags.dryRun) {
       log.info(`Would install ${skillNames.length} skills`);
     } else {
+      writeFile(join(plat.configDir, INSTALLED_LEDGER_REL), JSON.stringify({
+        version: VERSION,
+        packs: selectedPacks,
+        skills: skillNames,
+      }, null, 2) + "\n");
       log.ok(`${installedCount} skills installed`);
     }
 
-    // Report total
-    const totalAfter = listSkills(configSkillsDir).length;
-    log.info(`Total skills now: ${totalAfter}`);
+    // Report total & token estimate
+    const totalSkills = listSkills(configSkillsDir);
+    const estTotalTokens = estimateSkillsTokens(configSkillsDir, totalSkills);
+    log.info(`Total skills now: ${totalSkills.length} (~${estTotalTokens} est. prompt tokens)`);
+    if (estTotalTokens > 3000 && !flags.all && !flags.prune) {
+      log.warn("High skill token footprint detected (likely older v1.x install). Re-run with --prune to trim.");
+    }
   } else {
     log.warn("No bundled skills found in assets/skills/");
   }
@@ -369,11 +423,149 @@ function loadConfigAdditions() {
 }
 
 /**
+ * Load pack manifest from assets/skills-manifest.json.
+ */
+function loadSkillsManifest() {
+  if (!existsSync(MANIFEST_PATH)) return null;
+  return JSON.parse(readFileSync(MANIFEST_PATH, "utf-8"));
+}
+
+/**
+ * Resolve which packs and skill directories should be installed.
+ */
+function resolveSelectedSkills(manifest, bundledSkillsDir, flags) {
+  const allOnDisk = readdirSync(bundledSkillsDir).filter(d => {
+    const full = join(bundledSkillsDir, d);
+    return statSync(full).isDirectory() && existsSync(join(full, "SKILL.md"));
+  }).sort();
+
+  if (!manifest || !manifest.packs) {
+    return { selectedPacks: ["all"], skillNames: allOnDisk };
+  }
+
+  const packs = manifest.packs;
+  const validPackNames = Object.keys(packs);
+  let selectedPacks;
+
+  if (flags.all) {
+    selectedPacks = validPackNames;
+  } else if (flags.onlyPacks && flags.onlyPacks.length > 0) {
+    selectedPacks = [...new Set(flags.onlyPacks)];
+  } else if (flags.packs && flags.packs.length > 0) {
+    if (flags.packs.includes("all")) {
+      selectedPacks = validPackNames;
+    } else {
+      const def = manifest.defaultPack || "core";
+      selectedPacks = [...new Set([def, ...flags.packs])];
+    }
+  } else {
+    selectedPacks = [manifest.defaultPack || "core"];
+  }
+
+  const unknown = selectedPacks.filter(p => !(p in packs));
+  if (unknown.length > 0) {
+    throw new Error(`Unknown skill pack(s): ${unknown.join(", ")}. Available: ${validPackNames.join(", ")}`);
+  }
+
+  const seen = new Set();
+  const skillNames = [];
+  for (const packName of selectedPacks) {
+    for (const s of packs[packName].skills || []) {
+      if (!seen.has(s) && existsSync(join(bundledSkillsDir, s, "SKILL.md"))) {
+        seen.add(s);
+        skillNames.push(s);
+      }
+    }
+  }
+  return { selectedPacks, skillNames };
+}
+
+/**
+ * Collect all skills known to be managed by opencode-boost (current manifest + legacy stubs + ledger).
+ */
+function buildManagedSkillSet(manifest, configDir) {
+  const managed = new Set();
+  if (manifest && manifest.packs) {
+    for (const info of Object.values(manifest.packs)) {
+      for (const s of info.skills || []) managed.add(s);
+    }
+  }
+  if (manifest && Array.isArray(manifest.legacyStubs)) {
+    for (const s of manifest.legacyStubs) managed.add(s);
+  }
+  const ledgerPath = join(configDir, INSTALLED_LEDGER_REL);
+  if (existsSync(ledgerPath)) {
+    try {
+      const ledger = JSON.parse(readFileSync(ledgerPath, "utf-8"));
+      for (const s of ledger.skills || []) managed.add(s);
+    } catch {}
+  }
+  return managed;
+}
+
+/**
+ * Estimate prompt token overhead of a list of skills (name + frontmatter description + wrapper).
+ */
+function estimateSkillsTokens(skillsDir, skillNames) {
+  let chars = 0;
+  for (const name of skillNames) {
+    const file = join(skillsDir, name, "SKILL.md");
+    if (!existsSync(file)) continue;
+    const text = readFileSync(file, "utf-8");
+    const fmMatch = text.match(/^---\s*\n([\s\S]*?)\n---/);
+    let desc = "";
+    if (fmMatch) {
+      const fm = fmMatch[1];
+      const multi = fm.match(/^description:\s*[|>][-+]?\s*\n((?:[ \t]+.*\n?)*)/m);
+      if (multi) {
+        desc = multi[1].split("\n").map(l => l.trim()).filter(Boolean).join(" ");
+      } else {
+        const single = fm.match(/^description:\s*(.+)$/m);
+        if (single) desc = single[1].trim().replace(/^["']|["']$/g, "");
+      }
+    }
+    chars += name.length + desc.length + 20;
+  }
+  return Math.round(chars / 4);
+}
+
+/**
+ * Print available skill packs with skill counts and estimated prompt token overhead.
+ */
+function showPacks() {
+  const manifest = loadSkillsManifest();
+  const bundledSkillsDir = join(ASSETS_DIR, "skills");
+  if (!manifest || !manifest.packs) {
+    log.warn("No skills-manifest.json found.");
+    return;
+  }
+  console.log(`\n${PATCHER_NAME} v${VERSION} — Skill Packs\n`);
+  console.log(`  ${"Pack".padEnd(12)} ${"Skills".padStart(6)}  ${"~Tokens".padStart(7)}  Description`);
+  console.log(`  ${"-".repeat(12)} ${"-".repeat(6)}  ${"-".repeat(7)}  ${"-".repeat(48)}`);
+  let totalSkills = 0;
+  let totalTokens = 0;
+  for (const [name, info] of Object.entries(manifest.packs)) {
+    const count = info.skills.length;
+    const tok = estimateSkillsTokens(bundledSkillsDir, info.skills);
+    totalSkills += count;
+    totalTokens += tok;
+    const label = info.default ? `${name}*` : name;
+    console.log(`  ${label.padEnd(12)} ${String(count).padStart(6)}  ${String(tok).padStart(7)}  ${info.description}`);
+  }
+  console.log(`  ${"-".repeat(12)} ${"-".repeat(6)}  ${"-".repeat(7)}  ${"-".repeat(48)}`);
+  console.log(`  ${"all".padEnd(12)} ${String(totalSkills).padStart(6)}  ${String(totalTokens).padStart(7)}  All packs combined`);
+  console.log(`\n  * default pack (installed when no --pack / --all flag is given)`);
+  console.log(`  Example: ./install.sh --pack python,llm,docs --prune\n`);
+}
+
+/**
  * Show current patcher status.
  */
 function showStatus(plat) {
   const configDir = plat.configDir;
-  const skills = listSkills(join(configDir, "skills"));
+  const skillsDir = join(configDir, "skills");
+  const skills = listSkills(skillsDir);
+  const estTokens = estimateSkillsTokens(skillsDir, skills);
   const agentsDir = join(configDir, "agents");
   const commandsDir = join(configDir, "commands");
   const agentsCount = existsSync(agentsDir) ? readdirSync(agentsDir).filter(f => f.endsWith(".md")).length : 0;
@@ -382,7 +574,19 @@ function showStatus(plat) {
   const modusExists = existsSync(join(themeDir, "modus.json"));
 
   console.log(`\n  Config directory: ${configDir}`);
-  console.log(`  Skills installed: ${skills.length}`);
+  console.log(`  Skills installed: ${skills.length} (~${estTokens} est. prompt tokens)`);
+  if (estTokens > 3000) {
+    console.log(`  ⚠️  High token footprint! Trim with: ./install.sh --prune (or add --pack python,web)`);
+  }
+  const ledgerPath = join(configDir, INSTALLED_LEDGER_REL);
+  if (existsSync(ledgerPath)) {
+    try {
+      const ledger = JSON.parse(readFileSync(ledgerPath, "utf-8"));
+      if (Array.isArray(ledger.packs)) {
+        console.log(`  Active packs: ${ledger.packs.join(", ")}`);
+      }
+    } catch {}
+  }
   console.log(`  Subagents installed: ${agentsCount}`);
   console.log(`  Slash commands installed: ${commandsCount}`);
   console.log(`  Modus theme: ${modusExists ? "✅" : "❌"}`);

@@ -1,6 +1,6 @@
 ---
 name: Dependency Audit
-description: Probe environment, services, and dependencies before dispatching work on an execution path; return a READY / MISSING / OUTAGE verdict with diagnostic evidence
+description: "Probe installed runtimes, packages, and tools before dispatching scripts or subagents."
 ---
 
 Use this skill before dispatching a team/subagent (or starting a long run) whose execution path depends on services, runtimes, packages, or credentials being present.

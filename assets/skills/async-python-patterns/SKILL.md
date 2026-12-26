@@ -1,6 +1,6 @@
 ---
 name: async-python-patterns
-description: Master Python asyncio, concurrent programming, and async/await patterns for high-performance applications. Use when building async APIs, concurrent systems, or I/O-bound applications requiring non-blocking operations.
+description: "Write fast async Python using asyncio, concurrency primitives, semaphores, and non-blocking I/O."
 ---
 
 # Async Python Patterns

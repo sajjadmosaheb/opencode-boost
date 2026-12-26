@@ -1,6 +1,6 @@
 ---
 name: github-actions-templates
-description: Create production-ready GitHub Actions workflows for automated testing, building, and deploying applications. Use when setting up CI/CD with GitHub Actions, automating development workflows, or creating reusable workflow templates.
+description: "Author production GitHub Actions CI/CD workflows with matrices, caching, and least-privilege permissions."
 ---
 
 # GitHub Actions Templates

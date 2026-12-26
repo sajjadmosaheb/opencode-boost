@@ -1,9 +1,6 @@
 ---
 name: uv
-description: >-
-  Checks whether the uv Python package manager is installed and installs it if
-  missing. Ensures uv is on PATH. Use when another skill requires uv as a
-  prerequisite.
+description: "Check, install, and use the uv Python package/environment manager."
 metadata:
   publisher: google
 ---

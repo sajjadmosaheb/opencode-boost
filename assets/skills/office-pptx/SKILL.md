@@ -1,6 +1,6 @@
 ---
 name: office-pptx
-description: Create, read, edit, and visually verify PowerPoint presentations (.pptx) using open-source tools (python-pptx, markitdown, LibreOffice, pdftoppm). Use whenever the user asks to build, update, or extract content from slide decks.
+description: "Create, edit, and visually verify 16:9 PowerPoint (.pptx) decks via python-pptx and LibreOffice."
 license: MIT
 ---
 

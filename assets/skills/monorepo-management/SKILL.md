@@ -1,6 +1,6 @@
 ---
 name: monorepo-management
-description: Master monorepo management with Turborepo, Nx, and pnpm workspaces to build efficient, scalable multi-package repositories with optimized builds and dependency management. Use when setting up monorepos, optimizing builds, or managing shared dependencies.
+description: "Configure and optimize monorepos using Turborepo, Nx, or pnpm/npm workspaces."
 ---
 
 # Monorepo Management

@@ -11,7 +11,8 @@
     <a href="https://github.com/anomalyco/opencode"><img src="https://img.shields.io/badge/OpenCode_V2-compatible-brightgreen" alt="OpenCode V2"/></a>
     <img src="https://img.shields.io/badge/OS-linux%20%7C%20macOS%20%7C%20Windows-lightgrey" alt="Cross-platform"/>
     <img src="https://img.shields.io/badge/LTS-Node_18%2B%20%7C%20Bun-success" alt="Node 18+"/>
-    <img src="https://img.shields.io/badge/skills-174-8A2BE2" alt="174 curated skills"/>
+    <img src="https://img.shields.io/badge/core_skills-24_(~800_tok)-8A2BE2" alt="24 lean core skills"/>
+    <img src="https://img.shields.io/badge/optional_packs-11_(134_total)-blue" alt="134 total skills in 12 packs"/>
   </p>
   <br>
   <p>
@@ -49,9 +50,12 @@
 ```bash
 git clone https://github.com/sajjadmosaheb/opencode-boost.git
 cd opencode-boost
-./install.sh                # Apply all upgrades
-./install.sh --dry-run      # Preview without changes
-./install.sh --status       # See current patcher status
+./install.sh                         # Lean default: core pack (24 skills, ~800 tokens!)
+./install.sh --pack python,llm,docs  # Add optional packs you actually use
+./install.sh --list-packs            # See all 12 packs + exact token estimates
+./install.sh --prune                 # Upgrading from v1.x? Trim old bloat & legacy stubs!
+./install.sh --all                   # Install all 134 skills (~4.3k tokens)
+./install.sh --status                # Check installed skills & token footprint
 ```
 
 ### Windows
@@ -59,17 +63,22 @@ cd opencode-boost
 ```cmd
 git clone https://github.com/sajjadmosaheb/opencode-boost.git
 cd opencode-boost
-install.bat                  # Apply all upgrades
-install.bat --dry-run        # Preview without changes
-install.bat --status         # See current patcher status
+install.bat                          # Lean default: core pack (24 skills, ~800 tokens!)
+install.bat --pack python,llm,docs   # Add optional packs
+install.bat --list-packs             # See all packs + token estimates
+install.bat --prune                  # Upgrading from v1.x? Trim old bloat!
+install.bat --status                 # Check status & token footprint
 ```
 
 ### Via PowerShell
 
 ```powershell
-.\install.ps1                # Apply all upgrades
-.\install.ps1 -DryRun        # Preview without changes
-.\install.ps1 -Status        # See current patcher status
+.\install.ps1                        # Lean default: core pack (~800 tokens)
+.\install.ps1 -Pack python,llm,docs  # Add optional packs
+.\install.ps1 -ListPacks             # See all packs + token estimates
+.\install.ps1 -Prune                 # Trim old v1.x bloat
+.\install.ps1 -DryRun                # Preview without changes
+.\install.ps1 -Status                # Check status & token footprint
 ```
 
 ### Flags
@@ -77,13 +86,18 @@ install.bat --status         # See current patcher status
 | Flag | Description |
 |------|-------------|
 | `--help` | Show full help |
+| `--pack <a,b>` | Install `core` + comma-separated optional packs (`--packs` alias) |
+| `--only-pack <a,b>` | Install *only* the specified packs (skip implicit `core`) |
+| `--all` | Install all 12 packs (134 skills, ~4.3k est. tokens) |
+| `--list-packs` | List every pack with skill count and estimated prompt token cost |
+| `--prune` | Remove unselected boost / legacy v1.x stub skills (keeps custom user skills!) |
 | `--dry-run` | Preview changes without applying |
 | `--yes` | Skip confirmation prompts |
 | `--no-theme` | Skip Modus theme installation |
 | `--no-plugins` | Skip plugin configuration |
 | `--config-dir <path>` | Custom OpenCode config directory |
 | `--rollback [timestamp]` | Restore latest or specific backup |
-| `--status` | Show patcher status without applying |
+| `--status` | Show patcher status and estimated prompt token overhead |
 
 ### Requirements
 
@@ -108,7 +122,7 @@ opencode plugin list
 
 | Component | Details |
 |-----------|---------|
-| **174 curated skills** | Drawn from 7 open-source collections + 5 original MIT document/paper skills (MIT / Apache-2.0 / BSD) |
+| **Token-smart skill packs** | **~805 est. tokens** by default (`core`: 24 skills) — down **~95%** from ~15–20k in v1.x! 11 optional packs (134 total) opt-in |
 | **5 specialized subagents** | `advisor`, `coordinator`, `forecaster`, `verifier`, `worker-cheap` |
 | **7 slash commands** | `/plan`, `/goal`, `/grill-me`, `/learn`, `/review-agent`, `/swarm`, `/walkthrough` |
 | **Global `AGENTS.md` & knowledge base** | Plan-before-edit, verification contract, and context hygiene rules |
@@ -119,22 +133,31 @@ opencode plugin list
 | **24 read-only shell permissions** | Non-destructive inspection commands pre-allowed safely |
 | **Cross-platform installers** | `.sh` / `.bat` / `.ps1` — same zero-dependency JS patcher, any OS |
 
-## 🧠 Skills
+## 🧠 Skill Packs (Token-Efficient by Design)
 
-All **174** open-source skills are bundled in the repository at `assets/skills/`. They follow the open [`SKILL.md`](https://agentskills.io/specification) format.
+OpenCode injects every installed skill's `name` + `description` into the system prompt on every turn. In **v2.0**, `opencode-boost`:
 
-### What you get
+1. **Removed 40 duplicate boilerplate persona stubs** (`code-reviewer`, `debugger`, `python-pro`, etc.) that duplicated real skills while adding ~1.6k tokens of noise.
+2. **Tightened all 134 skill descriptions** to crisp, trigger-focused summaries (**≤ 130 chars** each) while keeping the full `SKILL.md` bodies intact.
+3. **Split skills into 12 opt-in packs** ([`assets/skills-manifest.json`](./assets/skills-manifest.json)) so you only pay tokens for the stacks you actually use.
 
-| Category | Skills | Sources |
-|----------|--------|---------|
-| **Universal utilities & documents** | 30 core skills | Verification, safety, Office/PDF (`office-docx`, `office-xlsx`, `office-pptx`, `pdf-tools`, `paper-decomposition`), UI/UX, Cloudflare basics, open literature search |
-| **Engineering workflow** | 16 skills | addyosmani: code review, TDD, performance, CI/CD, accessibility, shipping |
-| **Meta-cognition** | 3 skills | obra: brainstorming, systematic debugging, git worktrees |
-| **Go development** | 18 skills | samber: concurrency, testing, performance, security, CLI, design patterns |
-| **Rust development** | 2 skills | morganlinton: best practices, review |
-| **Full-stack / DevOps / Data** | 40 skills | wshobson: architecture, TypeScript, React, Kubernetes, Terraform, Spark, RAG |
-| **Statistics & Data Science** | 25 skills | K-Dense-AI: scikit-learn, Polars, Bayesian stats, visualization, academic writing |
-| **Codex Ported Subagents** | 40 skills | jshsakura: API design, backend, frontend, devops, debugging, Docker, Kubernetes, data science, product management |
+| Pack | Skills | ~Tokens | What's inside |
+|------|-------:|--------:|---------------|
+| **`core` *(default)*** | 24 | **~805** | Universal workflow, verification, safety, debugging, TDD, review, security, git, architecture, CI/CD |
+| `python` | 5 | ~162 | `uv`, async Python, pytest, packaging, dependency hygiene |
+| `web` | 14 | ~461 | React/Next.js, TypeScript, Node.js, Tailwind, UI/UX, accessibility, Playwright |
+| `backend` | 6 | ~192 | Auth, PostgreSQL design, SQL tuning, migrations, OpenAPI, monorepos |
+| `llm` | 6 | ~189 | RAG, prompt engineering, LLM evaluation, MCP servers, Claude API, skill creation |
+| `docs` | 6 | ~196 | First-party MIT `.docx`, `.xlsx`, `.pptx`, PDF, Mermaid, doc co-authoring |
+| `data` | 17 | ~537 | Stats, EDA, Polars, Matplotlib/Seaborn, scikit-learn, PyMC, SHAP, Airflow, dbt, Spark |
+| `research` | 16 | ~510 | arXiv/OpenAlex/Europe PMC/PubMed, Docling paper parsing, citations, scientific writing |
+| `cloudflare` | 4 | ~135 | Workers, Wrangler, frameworks on Workers, Cloudflare troubleshooting |
+| `go` | 18 | ~561 | Idiomatic Go concurrency, context, testing, security, performance, CLI, linting |
+| `rust` | 3 | ~96 | Rust best practices, review, Tokio async patterns |
+| `infra` | 15 | ~477 | Kubernetes, Helm, Terraform, GitOps, GitHub/GitLab CI, Prometheus/Grafana, SLOs, SAST |
+| **All packs (`--all`)** | **134** | **~4,321** | **~71% smaller than v1.2 even with every single skill installed!** |
+
+> 💡 **Upgrading from v1.x?** Run `./install.sh --prune` (or add `--pack python,llm,docs --prune`) to safely remove old unselected/stub skills and drop your prompt overhead from ~15–20k tokens down to ~800–1,400 tokens. Custom skills you created yourself are never touched.
 
 > 📖 Full provenance in [`CURATION.md`](./CURATION.md) — every skill with source, license, and rationale.
 
@@ -225,7 +248,7 @@ Antigravity-inspired workflow patterns are included as **one source among many**
 
 ### How is this different from `awesome-opencode` or `awesome-skills`?
 
-This patcher is curated — 174 open-source skills selected from 7+ sources (plus 5 first-party MIT skills for Office, PDF, and paper decomposition), not a listing of thousands. It also bundles a zero-dependency patcher CLI, 5 subagents, 7 slash commands, cross-platform installers, a Modus V2 theme, plugin configuration, and safe JSONC config merging with rollback. It's a **turnkey supercharge**, not a directory.
+This patcher is curated and token-efficient — 24 lean `core` skills (~805 est. tokens) by default, plus 11 opt-in stack packs (134 skills total, ~4.3k tokens max if you pass `--all`). It also bundles a zero-dependency patcher CLI, 5 subagents, 7 slash commands, cross-platform installers, a Modus V2 theme, plugin configuration, and safe JSONC config merging with rollback. It's a **turnkey supercharge**, not a bloated directory.
 
 ---
 

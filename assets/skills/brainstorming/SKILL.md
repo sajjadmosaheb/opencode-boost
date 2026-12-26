@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation)."
+description: "Explore requirements, trade-offs, and design options collaboratively before writing specs or code."
 ---
 
 # Brainstorming

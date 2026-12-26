@@ -33,6 +33,11 @@ param(
   [switch]$DryRun,
   [switch]$Yes,
   [string]$ConfigDir = "",
+  [string]$Pack = "",
+  [string]$OnlyPack = "",
+  [switch]$All,
+  [switch]$ListPacks,
+  [switch]$Prune,
   [switch]$NoTheme,
   [switch]$NoPlugins,
   [switch]$Rollback,
@@ -94,6 +99,11 @@ if ($Rollback) {
 }
 if ($Status) { $ArgsList += "--status" }
 if ($Version) { $ArgsList += "--version" }
+if ($All) { $ArgsList += "--all" }
+if ($ListPacks) { $ArgsList += "--list-packs" }
+if ($Prune) { $ArgsList += "--prune" }
+if ($Pack) { $ArgsList += "--pack"; $ArgsList += $Pack }
+if ($OnlyPack) { $ArgsList += "--only-pack"; $ArgsList += $OnlyPack }
 if ($ConfigDir) { $ArgsList += "--config-dir"; $ArgsList += $ConfigDir }
 
 # Execute

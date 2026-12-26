@@ -1,6 +1,6 @@
 ---
 name: openapi-spec-generation
-description: Generate and maintain OpenAPI 3.1 specifications from code, design-first specs, and validation patterns. Use when creating API documentation, generating SDKs, or ensuring API contract compliance.
+description: "Generate and validate OpenAPI 3.1 specs for REST APIs and SDK generation."
 ---
 
 # OpenAPI Spec Generation

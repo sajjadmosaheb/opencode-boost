@@ -315,63 +315,112 @@ describe("cli e2e", () => {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   });
 
-  it("installs full stack (config, theme, plugins, skills, agents, commands, knowledge) and rolls back cleanly", () => {
-    // Seed existing user config that must survive
+  it("installs lean core pack by default, supports --pack/--all/--prune, and rolls back cleanly", () => {
+    // Seed existing user config + a custom user skill + a legacy v1 stub skill that must be pruned
     fs.writeFileSync(
       path.join(tmpDir, "opencode.jsonc"),
       JSON.stringify({ model: "local/qwen", providers: { local: { apiKey: "secret-keep" } } }, null, 2)
     );
+    fs.mkdirSync(path.join(tmpDir, "skills", "my-custom-skill"), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, "skills", "my-custom-skill", "SKILL.md"), "---\nname: my-custom-skill\ndescription: Custom user skill.\n---\nBody");
+    fs.mkdirSync(path.join(tmpDir, "skills", "code-reviewer"), { recursive: true });
+    fs.writeFileSync(path.join(tmpDir, "skills", "code-reviewer", "SKILL.md"), "---\nname: code-reviewer\ndescription: Legacy stub.\n---\nBody");
 
     // Dry run should not create skills/agents/commands
     execFileSync(process.execPath, [PATCHER_BIN, "--dry-run", "--config-dir", tmpDir], { stdio: "pipe" });
     assert.equal(fs.existsSync(path.join(tmpDir, "agents")), false);
 
-    // Full install with --no-plugins first to verify --no-plugins is respected
+    // Default install with --no-plugins (should install only core 24 skills!)
     execFileSync(process.execPath, [PATCHER_BIN, "--yes", "--no-plugins", "--config-dir", tmpDir], { stdio: "pipe" });
     const cfgNoPlugins = JSON.parse(fs.readFileSync(path.join(tmpDir, "opencode.jsonc"), "utf-8"));
     assert.equal(cfgNoPlugins.model, "local/qwen");
     assert.equal(cfgNoPlugins.providers.local.apiKey, "secret-keep");
     assert.equal(cfgNoPlugins.plugins, undefined);
 
-    // Verify agents, commands, skills, theme, AGENTS.md, knowledge installed
+    // Verify agents, commands, core skills, theme, AGENTS.md, knowledge installed
     assert.ok(fs.existsSync(path.join(tmpDir, "AGENTS.md")));
     assert.ok(fs.existsSync(path.join(tmpDir, "agents", "advisor.md")));
     assert.ok(fs.existsSync(path.join(tmpDir, "commands", "plan.md")));
     assert.ok(fs.existsSync(path.join(tmpDir, "themes", "modus.json")));
     assert.ok(fs.existsSync(path.join(tmpDir, "knowledge", "README.md")));
-    const installedSkills = fsopsMod.listSkills(path.join(tmpDir, "skills"));
-    assert.ok(installedSkills.length >= 174, `Expected >= 174 skills, got ${installedSkills.length}`);
-    for (const s of ["office-docx", "office-xlsx", "office-pptx", "pdf-tools", "paper-decomposition"]) {
-      assert.ok(installedSkills.includes(s), `Expected MIT skill ${s} to be installed`);
-    }
+    const afterCore = fsopsMod.listSkills(path.join(tmpDir, "skills"));
+    assert.ok(afterCore.includes("verify") && afterCore.includes("systematic-debugging"));
+    assert.ok(!afterCore.includes("golang-concurrency"), "Go pack should not install by default");
+    assert.ok(afterCore.includes("my-custom-skill"), "Custom user skill must be preserved");
 
-    // Verify status runs cleanly
+    // Install core + docs + python with --prune (should drop legacy code-reviewer stub, keep custom skill)
+    execFileSync(process.execPath, [PATCHER_BIN, "--yes", "--pack", "docs,python", "--prune", "--config-dir", tmpDir], { stdio: "pipe" });
+    const afterPacks = fsopsMod.listSkills(path.join(tmpDir, "skills"));
+    for (const s of ["office-docx", "office-xlsx", "office-pptx", "pdf-tools", "uv", "async-python-patterns"]) {
+      assert.ok(afterPacks.includes(s), `Expected ${s} in docs,python packs`);
+    }
+    assert.ok(!afterPacks.includes("code-reviewer"), "Legacy stub must be pruned by --prune");
+    assert.ok(afterPacks.includes("my-custom-skill"), "Custom user skill must survive --prune");
+
+    // Verify --list-packs runs cleanly
+    const packsOut = execFileSync(process.execPath, [PATCHER_BIN, "--list-packs"], { encoding: "utf-8" });
+    assert.match(packsOut, /core\*/);
+    assert.match(packsOut, /python/);
+
+    // Verify --status runs cleanly and prints token estimate + active packs
     const statusOut = execFileSync(process.execPath, [PATCHER_BIN, "--status", "--config-dir", tmpDir], { encoding: "utf-8" });
+    assert.match(statusOut, /est\. prompt tokens/);
+    assert.match(statusOut, /Active packs: core, docs, python/);
     assert.match(statusOut, /Subagents installed: 5/);
     assert.match(statusOut, /Slash commands installed: 7/);
 
-    // Verify rollback restores original config
-    execFileSync(process.execPath, [PATCHER_BIN, "--rollback", "--config-dir", tmpDir], { stdio: "pipe" });
+    // Verify rollback to the very first backup restores the pre-boost config
+    const backupRoot = path.join(tmpDir, ".opencode-boost", "backups");
+    const earliest = fs.readdirSync(backupRoot).sort()[0];
+    execFileSync(process.execPath, [PATCHER_BIN, "--rollback", earliest, "--config-dir", tmpDir], { stdio: "pipe" });
     const restored = JSON.parse(fs.readFileSync(path.join(tmpDir, "opencode.jsonc"), "utf-8"));
     assert.equal(restored.experimental, undefined);
     assert.equal(restored.providers.local.apiKey, "secret-keep");
   });
 });
 
-// ---- Catalog Hygiene & License Compliance ----
+// ---- Catalog Hygiene & Token Budget ----
 describe("catalog hygiene", () => {
-  it("all bundled skills have valid frontmatter and zero proprietary or personal leaks", () => {
-    const skillsRoot = path.join(__dirname, "..", "..", "assets", "skills");
-    const dirs = fs.readdirSync(skillsRoot).filter(d => fs.statSync(path.join(skillsRoot, d)).isDirectory());
-    assert.equal(dirs.length, 174);
+  it("all bundled skills match manifest, have crisp descriptions, valid YAML, and lean core token budget", () => {
+    const assetsRoot = path.join(__dirname, "..", "..", "assets");
+    const skillsRoot = path.join(assetsRoot, "skills");
+    const manifest = JSON.parse(fs.readFileSync(path.join(assetsRoot, "skills-manifest.json"), "utf-8"));
+    const dirs = fs.readdirSync(skillsRoot).filter(d => fs.statSync(path.join(skillsRoot, d)).isDirectory()).sort();
 
+    assert.equal(dirs.length, 134);
+
+    // Every skill belongs to exactly one pack
+    const assigned = [];
+    for (const info of Object.values(manifest.packs)) {
+      assigned.push(...info.skills);
+    }
+    assert.equal(new Set(assigned).size, assigned.length, "Duplicate skill in manifest");
+    assert.deepEqual([...assigned].sort(), dirs, "Manifest skills must match assets/skills/");
+
+    // Validate frontmatter + description length <= 140 chars + zero leaks/stubs
+    const descChars = {};
     for (const dir of dirs) {
       const skillFile = path.join(skillsRoot, dir, "SKILL.md");
       assert.ok(fs.existsSync(skillFile), `Missing SKILL.md in ${dir}`);
       const content = fs.readFileSync(skillFile, "utf-8");
-      assert.match(content, /^---[\s\S]*?name:/m, `Missing name in frontmatter for ${dir}`);
+      const fmMatch = content.match(/^---\s*\n([\s\S]*?)\n---/);
+      assert.ok(fmMatch, `Missing frontmatter in ${dir}`);
+      const fm = fmMatch[1];
+      assert.match(fm, /^name:\s*\S+/m, `Missing name in frontmatter for ${dir}`);
+      assert.doesNotMatch(fm, /"[^"]*"[A-Za-z_][\w-]*:/m, `Glued YAML key in ${dir}`);
       assert.doesNotMatch(content, /^license:\s*Proprietary/im, `Proprietary skill found: ${dir}`);
-      assert.doesNotMatch(content, /C:\\Users\\sajjad|\/home\/sajjad|exa\.language_server_pb/i, `Leaked internal/personal path in ${dir}`);
+      assert.doesNotMatch(content, /C:\\Users\\sajjad|\/home\/sajjad|exa\.language_server_pb|gpt-6\.1-sol/i, `Leaked/stub marker in ${dir}`);
+
+      const dm = fm.match(/^description:\s*(.+)$/m);
+      assert.ok(dm, `Missing single-line description in ${dir}`);
+      const desc = dm[1].trim().replace(/^["']|["']$/g, "");
+      assert.ok(desc.length <= 140, `Description too long (${desc.length} chars) for ${dir}`);
+      descChars[dir] = dir.length + desc.length + 20;
     }
+
+    // Core pack token budget guard (<= 1,200 est. tokens)
+    const coreChars = manifest.packs.core.skills.reduce((sum, s) => sum + descChars[s], 0);
+    const coreTokens = Math.round(coreChars / 4);
+    assert.ok(coreTokens <= 1200, `Core pack too heavy: ~${coreTokens} tokens (max 1200)`);
   });
 });

@@ -1,6 +1,6 @@
 ---
 name: office-docx
-description: Create, read, edit, convert, and visually verify Word documents (.docx) using open-source tools (python-docx, pandoc, markitdown, LibreOffice). Use whenever the user asks to generate reports, memos, letters, or CVs as .docx files, or to extract/modify existing Word documents.
+description: "Create, read, edit, and visually verify Word (.docx) files via python-docx, pandoc, and LibreOffice."
 license: MIT
 ---
 

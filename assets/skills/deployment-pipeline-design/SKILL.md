@@ -1,6 +1,6 @@
 ---
 name: deployment-pipeline-design
-description: Design multi-stage CI/CD pipelines with approval gates, security checks, and deployment orchestration. Use this skill when designing zero-downtime deployment pipelines, implementing canary rollout strategies, setting up multi-environment promotion workflows, or debugging failed deployment gates in CI/CD.
+description: "Design multi-stage CI/CD deployment pipelines with staging, approval gates, and rollback strategies."
 ---
 
 # Deployment Pipeline Design

@@ -1,6 +1,6 @@
 ---
 name: office-xlsx
-description: Create, read, edit, format, and validate spreadsheets (.xlsx, .xlsm, .csv, .tsv) using open-source tools (openpyxl, pandas/polars, LibreOffice). Use when building financial/analytical workbooks with live Excel formulas, cleaning tabular files into .xlsx, or inspecting existing spreadsheets.
+description: "Build, edit, and recalc-verify formula-driven Excel (.xlsx/.csv) sheets via openpyxl and LibreOffice."
 license: MIT
 ---
 

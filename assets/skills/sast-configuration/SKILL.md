@@ -1,6 +1,6 @@
 ---
 name: sast-configuration
-description: Configure Static Application Security Testing (SAST) tools for automated vulnerability detection in application code. Use when setting up security scanning, implementing DevSecOps practices, or automating code vulnerability detection.
+description: "Configure SAST tools (Semgrep, CodeQL, Bandit) in CI for automated security scanning."
 ---
 
 # SAST Configuration

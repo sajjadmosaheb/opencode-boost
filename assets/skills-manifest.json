@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "defaultPack": "core",
+  "packs": {
+    "core": {
+      "description": "Essential universal engineering workflow, safety, review, debugging, testing, git, security, and architecture.",
+      "default": true,
+      "skills": [
+        "verify",
+        "accidental-data-loss-prevention",
+        "systematic-debugging",
+        "test-driven-development",
+        "code-review-and-quality",
+        "code-simplification",
+        "security-and-hardening",
+        "performance-optimization",
+        "architecture-patterns",
+        "api-and-interface-design",
+        "spec-driven-development",
+        "planning-and-task-breakdown",
+        "incremental-implementation",
+        "git-workflow-and-versioning",
+        "using-git-worktrees",
+        "brainstorming",
+        "error-handling-patterns",
+        "documentation-and-adrs",
+        "ci-cd-and-automation",
+        "shipping-and-launch",
+        "observability-and-instrumentation",
+        "dependency-audit",
+        "credentials",
+        "bash-defensive-patterns"
+      ]
+    },
+    "python": {
+      "description": "Python tooling, async patterns, pytest suites, and packaging.",
+      "skills": [
+        "managing-python-dependencies",
+        "uv",
+        "async-python-patterns",
+        "python-testing-patterns",
+        "python-packaging"
+      ]
+    },
+    "web": {
+      "description": "Frontend, React/Next.js, TypeScript, Node.js, UI/UX, accessibility, and Playwright testing.",
+      "skills": [
+        "frontend-design",
+        "frontend-ui-engineering",
+        "accessibility-engineering",
+        "ui-styling",
+        "ui-ux-pro-max",
+        "design-system",
+        "tailwind-design-system",
+        "react-state-management",
+        "nextjs-app-router-patterns",
+        "typescript-advanced-types",
+        "nodejs-backend-patterns",
+        "web-artifacts-builder",
+        "web-perf",
+        "webapp-testing"
+      ]
+    },
+    "backend": {
+      "description": "Auth, SQL/PostgreSQL design & tuning, migrations, OpenAPI, and monorepos.",
+      "skills": [
+        "auth-implementation-patterns",
+        "database-migration",
+        "postgresql-table-design",
+        "sql-optimization-patterns",
+        "openapi-spec-generation",
+        "monorepo-management"
+      ]
+    },
+    "llm": {
+      "description": "RAG pipelines, prompt engineering, LLM evaluation, MCP servers, Claude API, and skill authoring.",
+      "skills": [
+        "rag-implementation",
+        "prompt-engineering-patterns",
+        "llm-evaluation",
+        "mcp-builder",
+        "claude-api",
+        "skill-creator"
+      ]
+    },
+    "docs": {
+      "description": "Open-source Word (.docx), Excel (.xlsx), PowerPoint (.pptx), PDF, Mermaid, and doc co-authoring.",
+      "skills": [
+        "office-docx",
+        "office-xlsx",
+        "office-pptx",
+        "pdf-tools",
+        "doc-coauthoring",
+        "markdown-mermaid-writing"
+      ]
+    },
+    "data": {
+      "description": "Statistics, EDA, Polars, ML (scikit-learn, PyMC, SHAP), visualization, Airflow, dbt, and Spark.",
+      "skills": [
+        "statistical-analysis",
+        "statistical-power",
+        "exploratory-data-analysis",
+        "experimental-design",
+        "polars",
+        "matplotlib",
+        "seaborn",
+        "scikit-learn",
+        "statsmodels",
+        "pymc",
+        "dask",
+        "sympy",
+        "shap",
+        "airflow-dag-patterns",
+        "dbt-transformation-patterns",
+        "data-quality-frameworks",
+        "spark-optimization"
+      ]
+    },
+    "research": {
+      "description": "Open-access literature search, paper parsing (Docling), scientific writing, citations, and peer review.",
+      "skills": [
+        "literature-search-arxiv",
+        "literature-search-europepmc",
+        "literature-search-openalex",
+        "pubmed-database",
+        "paper-decomposition",
+        "literature-review",
+        "citation-management",
+        "scientific-writing",
+        "scientific-visualization",
+        "scientific-schematics",
+        "scientific-critical-thinking",
+        "peer-review",
+        "hypothesis-generation",
+        "latex-posters",
+        "venue-templates",
+        "research-grants"
+      ]
+    },
+    "cloudflare": {
+      "description": "Cloudflare Workers, Wrangler CLI, frameworks on Workers, and platform guidance.",
+      "skills": [
+        "cloudflare",
+        "wrangler",
+        "workers-best-practices",
+        "frameworks-on-cloudflare"
+      ]
+    },
+    "go": {
+      "description": "Comprehensive Go development (concurrency, context, testing, security, performance, CLI, linting).",
+      "skills": [
+        "golang-cli",
+        "golang-code-style",
+        "golang-concurrency",
+        "golang-context",
+        "golang-database",
+        "golang-dependency-management",
+        "golang-design-patterns",
+        "golang-error-handling",
+        "golang-lint",
+        "golang-modernize",
+        "golang-observability",
+        "golang-performance",
+        "golang-project-layout",
+        "golang-safety",
+        "golang-security",
+        "golang-structs-interfaces",
+        "golang-testing",
+        "golang-troubleshooting"
+      ]
+    },
+    "rust": {
+      "description": "Idiomatic Rust best practices, code review, and Tokio async patterns.",
+      "skills": [
+        "rust-best-practices",
+        "rust-review",
+        "rust-async-patterns"
+      ]
+    },
+    "infra": {
+      "description": "Kubernetes, Helm, Terraform, GitOps, GitHub/GitLab CI, Prometheus/Grafana, SLOs, SAST, and secrets.",
+      "skills": [
+        "deployment-pipeline-design",
+        "github-actions-templates",
+        "gitlab-ci-patterns",
+        "gitops-workflow",
+        "helm-chart-scaffolding",
+        "k8s-manifest-generator",
+        "k8s-security-policies",
+        "terraform-module-library",
+        "distributed-tracing",
+        "grafana-dashboards",
+        "prometheus-configuration",
+        "slo-implementation",
+        "secrets-management",
+        "sast-configuration",
+        "shellcheck-configuration"
+      ]
+    }
+  },
+  "legacyStubs": [
+    "ai-engineer",
+    "api-designer",
+    "backend-developer",
+    "browser-debugger",
+    "build-engineer",
+    "business-analyst",
+    "cli-developer",
+    "code-mapper",
+    "code-reviewer",
+    "context-manager",
+    "data-analyst",
+    "data-engineer",
+    "data-scientist",
+    "debugger",
+    "dependency-manager",
+    "devops-engineer",
+    "docker-expert",
+    "documentation-engineer",
+    "frontend-developer",
+    "fullstack-developer",
+    "git-workflow-manager",
+    "golang-pro",
+    "knowledge-synthesizer",
+    "kubernetes-specialist",
+    "performance-engineer",
+    "product-manager",
+    "project-manager",
+    "prompt-engineer",
+    "python-pro",
+    "qa-expert",
+    "refactoring-specialist",
+    "rust-engineer",
+    "security-engineer",
+    "sql-pro",
+    "sre-engineer",
+    "task-distributor",
+    "technical-writer",
+    "test-automator",
+    "typescript-pro",
+    "ui-designer"
+  ]
+}

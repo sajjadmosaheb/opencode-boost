@@ -1,6 +1,6 @@
 ---
 name: dbt-transformation-patterns
-description: Master dbt (data build tool) for analytics engineering with model organization, testing, documentation, and incremental strategies. Use when building data transformations, creating data models, or implementing analytics engineering best practices.
+description: "Build modular dbt models, tests, documentation, and incremental transformations for analytics warehouses."
 ---
 
 # dbt Transformation Patterns

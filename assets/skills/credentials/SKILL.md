@@ -1,8 +1,6 @@
 ---
 name: credentials
-description: >-
-  Instructions for handling API keys and credentials safely, verifying their
-  presence, and prompting the user to add them if missing using a safe protocol.
+description: "Safely verify API keys and credentials without leaking secrets; prompt users safely when missing."
 metadata:
   publisher: google
 ---

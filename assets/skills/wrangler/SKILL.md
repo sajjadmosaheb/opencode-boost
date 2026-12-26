@@ -1,6 +1,6 @@
 ---
 name: wrangler
-description: Run or troubleshoot Wrangler CLI commands in projects that have a wrangler.jsonc, wrangler.json, or wrangler.toml file, including local development, Previews, deployment, and resource management. For new projects and projects without a Wrangler configuration file, use the cf CLI instead.
+description: "Run and troubleshoot Cloudflare Wrangler CLI workflows for Workers dev, deploy, and bindings."
 ---
 
 # Wrangler CLI
